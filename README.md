@@ -19,6 +19,18 @@ answers the questions behind that, with the same KPI definitions everywhere:
 - Which campaigns and coupons work?
 - Can the numbers be trusted? A scorecard shows the result of every data-quality test.
 
+## The report
+
+Six Power BI pages, all reading the Gold layer. The figures are fictional.
+
+![Executive overview: sales, baskets, average basket value, discounts](docs/images/01-executive-overview.png)
+
+| | |
+|---|---|
+| ![Households](docs/images/02-households.png) | ![Categories](docs/images/03-categories.png) |
+| ![Campaigns and coupons](docs/images/04-campaigns-and-coupons.png) | ![Campaign lift](docs/images/05-campaign-lift.png) |
+| ![Data quality](docs/images/06-data-quality.png) | |
+
 ## Architecture
 
 ```
