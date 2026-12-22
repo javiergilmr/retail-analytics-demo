@@ -1,0 +1,15 @@
+# Connection profile. No credentials here: values come from the PG* environment
+# variables (loaded from the repo's git-ignored .env by scripts/dbt.ps1).
+retail_analytics:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: "{{ env_var('PGHOST') }}"
+      port: "{{ env_var('PGPORT') | as_number }}"
+      user: "{{ env_var('PGUSER') }}"
+      password: "{{ env_var('PGPASSWORD') }}"
+      dbname: "{{ env_var('PGDATABASE') }}"
+      schema: dbt_dev        # fallback for models without a layer schema
+      threads: 4
+      connect_timeout: 10

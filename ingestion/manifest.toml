@@ -1,0 +1,50 @@
+# Bronze ingestion manifest: one entry per source file.
+#
+# table  : target table in schema `bronze` (see sql/bronze/02_bronze_tables.sql)
+# file   : file name inside RAW_DATA_DIR (default data/synthetic/demo/)
+# header : exact expected CSV header, in order. Bronze column names are these values lower-cased.
+#
+# Files are processed in the order listed: small reference tables first, then the large fact files.
+
+[[sources]]
+table  = "campaign_desc"
+file   = "campaign_desc.csv"
+header = ["DESCRIPTION", "CAMPAIGN", "START_DAY", "END_DAY"]
+
+[[sources]]
+table  = "campaign_table"
+file   = "campaign_table.csv"
+header = ["DESCRIPTION", "household_key", "CAMPAIGN"]
+
+[[sources]]
+table  = "coupon"
+file   = "coupon.csv"
+header = ["COUPON_UPC", "PRODUCT_ID", "CAMPAIGN"]
+
+[[sources]]
+table  = "coupon_redempt"
+file   = "coupon_redempt.csv"
+header = ["household_key", "DAY", "COUPON_UPC", "CAMPAIGN"]
+
+[[sources]]
+table  = "hh_demographic"
+file   = "hh_demographic.csv"
+header = ["classification_1", "classification_2", "classification_3", "HOMEOWNER_DESC",
+          "classification_5", "classification_4", "KID_CATEGORY_DESC", "household_key"]
+
+[[sources]]
+table  = "product"
+file   = "product.csv"
+header = ["PRODUCT_ID", "MANUFACTURER", "DEPARTMENT", "BRAND", "COMMODITY_DESC",
+          "SUB_COMMODITY_DESC", "CURR_SIZE_OF_PRODUCT"]
+
+[[sources]]
+table  = "transaction_data"
+file   = "transaction_data.csv"
+header = ["household_key", "BASKET_ID", "DAY", "PRODUCT_ID", "QUANTITY", "SALES_VALUE", "STORE_ID",
+          "RETAIL_DISC", "TRANS_TIME", "WEEK_NO", "COUPON_DISC", "COUPON_MATCH_DISC"]
+
+[[sources]]
+table  = "causal_data"
+file   = "causal_data.csv"
+header = ["PRODUCT_ID", "STORE_ID", "WEEK_NO", "display", "mailer"]

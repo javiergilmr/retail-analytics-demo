@@ -1,0 +1,79 @@
+/// Latest result of every dbt test.
+table 'Data Quality Test'
+	lineageTag: 58a15469-2859-50ba-89c4-55d0a38d54b0
+
+	column 'Test ID'
+		dataType: string
+		isHidden
+		lineageTag: 54e687b0-b7e7-5e48-9037-36bd309f8731
+		summarizeBy: none
+		sourceColumn: test_unique_id
+
+	column Test
+		dataType: string
+		lineageTag: 6aaed684-c85c-595d-900a-177f2fa1fa3f
+		summarizeBy: none
+		sourceColumn: test_name
+
+	column 'Test type'
+		dataType: string
+		lineageTag: 8e2fc112-2177-5759-b18d-3e9665990c3a
+		summarizeBy: none
+		sourceColumn: test_type
+
+	column 'Quality dimension'
+		dataType: string
+		lineageTag: e9ce4a0a-61ff-51dc-8f4e-7fa93d92e18c
+		summarizeBy: none
+		sourceColumn: dq_dimension
+
+	column Layer
+		dataType: string
+		lineageTag: 81db6515-2bde-5297-9511-d0f8b253fe09
+		summarizeBy: none
+		sourceColumn: layer
+
+	column Model
+		dataType: string
+		lineageTag: 9e878d42-f996-5ca2-8c34-60dd2b5ac515
+		summarizeBy: none
+		sourceColumn: model_name
+
+	column Severity
+		dataType: string
+		lineageTag: a63c9f80-4a10-50f8-a66a-5e367429b6f8
+		summarizeBy: none
+		sourceColumn: severity
+
+	column Status
+		dataType: string
+		lineageTag: 589e88eb-6709-5757-8c33-3e6e042a2455
+		summarizeBy: none
+		sourceColumn: status
+
+	column 'Failing rows'
+		dataType: int64
+		formatString: #,0
+		lineageTag: a38a991a-a27c-5d7c-841d-0ed12ed8db9b
+		summarizeBy: none
+		sourceColumn: failures
+
+	column 'Tested at (UTC)'
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn
+		lineageTag: d263a299-ae90-5992-84b1-1cb48e9f5a02
+		summarizeBy: none
+		sourceColumn: tested_at
+
+	partition 'Data Quality Test' = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(ServerAddress, DatabaseName, [CreateNavigationProperties = false]),
+				    Data = Source{[Schema = "dq", Item = "dq_latest_test_results"]}[Data],
+				    Selected = Table.SelectColumns(Data, {"test_unique_id", "test_name", "test_type", "dq_dimension", "layer", "model_name", "severity", "status", "failures", "tested_at"}),
+				    Typed = Table.TransformColumnTypes(Selected, {{"test_unique_id", type text}, {"test_name", type text}, {"test_type", type text}, {"dq_dimension", type text}, {"layer", type text}, {"model_name", type text}, {"severity", type text}, {"status", type text}, {"failures", Int64.Type}}),
+				    Utc = Table.TransformColumns(Typed, {{"tested_at", each DateTimeZone.RemoveZone(DateTimeZone.ToUtc(DateTimeZone.From(_))), type datetime}})
+				in
+				    Utc
+

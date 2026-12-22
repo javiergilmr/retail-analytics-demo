@@ -1,0 +1,177 @@
+# Product catalogue of the fictional retailer. Written for this project; no source dataset was used.
+#
+# [[department]]
+#   weight   : relative chance that a basket line belongs to the department
+#   growth   : planted trend, extra change in popularity between the two periods compared by the report (Q4)
+#   private  : share of its products sold under the store's own brand
+#   commodities, one per line: [name, weight, min price, max price, [sub-commodities]]
+
+[[department]]
+name = "Grocery"
+weight = 25
+growth = 0.0
+private = 0.28
+commodities = [
+  ["Pasta & Noodles", 8, 0.90, 4.50, ["Dry Pasta", "Egg Noodles", "Whole Wheat Pasta", "Instant Noodles"]],
+  ["Sauces & Condiments", 9, 1.20, 6.50, ["Tomato Sauce", "Ketchup & Mustard", "Salad Dressing", "Hot Sauce", "Mayonnaise"]],
+  ["Canned Goods", 10, 0.70, 3.80, ["Canned Vegetables", "Canned Beans", "Canned Fish", "Canned Soup", "Canned Fruit"]],
+  ["Breakfast Cereal", 10, 2.20, 6.00, ["Family Cereal", "Kids Cereal", "Granola & Muesli", "Oatmeal"]],
+  ["Rice & Grains", 5, 1.10, 8.00, ["White Rice", "Brown Rice", "Couscous & Quinoa"]],
+  ["Baking Needs", 5, 1.00, 7.00, ["Flour", "Sugar & Sweeteners", "Cake Mixes", "Baking Decorations"]],
+  ["Oils & Vinegars", 4, 2.50, 12.00, ["Olive Oil", "Vegetable Oil", "Vinegar"]],
+  ["Spices & Seasonings", 4, 1.00, 6.00, ["Dried Herbs", "Spice Blends", "Salt & Pepper"]],
+  ["Spreads", 5, 1.80, 7.50, ["Peanut Butter", "Jam & Preserves", "Honey & Syrup"]],
+  ["World Foods", 4, 1.20, 7.00, ["Mexican Foods", "Asian Foods", "Mediterranean Foods"]],
+  ["Pet Supplies", 5, 1.50, 22.00, ["Dog Food", "Cat Food", "Pet Treats"]],
+]
+
+[[department]]
+name = "Snacks & Candy"
+weight = 11
+growth = -0.04
+private = 0.20
+commodities = [
+  ["Chips & Crisps", 10, 1.50, 5.50, ["Potato Chips", "Tortilla Chips", "Popcorn", "Pretzels"]],
+  ["Cookies & Crackers", 9, 1.40, 5.50, ["Cookies", "Crackers", "Rice Cakes"]],
+  ["Chocolate", 8, 0.90, 8.00, ["Chocolate Bars", "Boxed Chocolate", "Baking Chocolate"]],
+  ["Candy", 6, 0.80, 5.00, ["Hard Candy", "Gummies", "Chewing Gum & Mints"]],
+  ["Nuts & Dried Fruit", 5, 2.50, 11.00, ["Mixed Nuts", "Dried Fruit", "Trail Mix"]],
+  ["Snack Bars", 5, 1.20, 7.00, ["Granola Bars", "Protein Bars", "Fruit Bars"]],
+]
+
+[[department]]
+name = "Beverages"
+weight = 11
+growth = 0.04
+private = 0.18
+commodities = [
+  ["Soft Drinks", 12, 1.00, 7.50, ["Cola", "Lemon-Lime Soda", "Flavored Soda", "Diet Soda"]],
+  ["Juice", 7, 1.80, 6.00, ["Orange Juice", "Apple Juice", "Juice Blends"]],
+  ["Water", 8, 0.90, 6.50, ["Still Water", "Sparkling Water", "Flavored Water"]],
+  ["Coffee", 6, 3.50, 14.00, ["Ground Coffee", "Coffee Beans", "Instant Coffee", "Coffee Capsules"]],
+  ["Tea", 3, 2.00, 7.00, ["Black Tea", "Green Tea", "Herbal Tea"]],
+  ["Sports & Energy Drinks", 5, 1.20, 5.00, ["Sports Drinks", "Energy Drinks"]],
+]
+
+[[department]]
+name = "Dairy & Eggs"
+weight = 14
+growth = 0.0
+private = 0.42
+commodities = [
+  ["Milk", 14, 1.60, 4.80, ["Whole Milk", "Reduced Fat Milk", "Plant-Based Milk", "Flavored Milk"]],
+  ["Cheese", 11, 2.20, 9.50, ["Sliced Cheese", "Shredded Cheese", "Block Cheese", "Cream Cheese"]],
+  ["Yogurt", 10, 0.60, 5.50, ["Greek Yogurt", "Fruit Yogurt", "Plain Yogurt", "Drinkable Yogurt"]],
+  ["Eggs", 6, 1.90, 5.50, ["Large Eggs", "Free-Range Eggs"]],
+  ["Butter & Margarine", 5, 2.00, 6.00, ["Salted Butter", "Unsalted Butter", "Margarine"]],
+  ["Desserts & Cream", 4, 1.20, 5.00, ["Refrigerated Desserts", "Whipping Cream", "Sour Cream"]],
+]
+
+[[department]]
+name = "Fresh Produce"
+weight = 14
+growth = 0.14
+private = 0.10
+commodities = [
+  ["Bananas & Tropical Fruit", 10, 0.40, 4.50, ["Bananas", "Pineapples", "Mangoes & Kiwis"]],
+  ["Apples & Pears", 7, 0.80, 5.00, ["Apples", "Pears"]],
+  ["Berries & Grapes", 7, 2.00, 7.00, ["Strawberries", "Blueberries", "Grapes"]],
+  ["Citrus Fruit", 5, 0.60, 5.00, ["Oranges", "Lemons & Limes", "Grapefruit"]],
+  ["Salad Vegetables", 10, 0.80, 4.50, ["Lettuce", "Tomatoes", "Cucumbers", "Bagged Salad"]],
+  ["Cooking Vegetables", 10, 0.70, 4.50, ["Onions & Garlic", "Potatoes", "Carrots", "Broccoli & Cauliflower", "Peppers"]],
+  ["Fresh Herbs", 2, 1.00, 3.50, ["Cut Herbs", "Potted Herbs"]],
+]
+
+[[department]]
+name = "Meat & Poultry"
+weight = 6.5
+growth = -0.1
+private = 0.22
+commodities = [
+  ["Beef", 9, 4.00, 24.00, ["Ground Beef", "Steaks", "Roasts"]],
+  ["Chicken", 11, 3.00, 14.00, ["Chicken Breast", "Chicken Thighs & Wings", "Whole Chicken"]],
+  ["Pork", 6, 3.00, 15.00, ["Pork Chops", "Pork Roasts", "Ribs"]],
+  ["Packaged Meat", 9, 2.20, 9.00, ["Bacon", "Sausages", "Hot Dogs", "Sliced Ham & Turkey"]],
+]
+
+[[department]]
+name = "Seafood"
+weight = 1.6
+growth = 0.08
+private = 0.20
+commodities = [
+  ["Fresh Fish", 5, 5.00, 22.00, ["Salmon", "White Fish"]],
+  ["Frozen Fish", 5, 4.00, 13.00, ["Fish Fillets", "Breaded Fish"]],
+  ["Shellfish", 3, 6.00, 24.00, ["Shrimp", "Mussels & Clams"]],
+]
+
+[[department]]
+name = "Bakery"
+weight = 8
+growth = -0.05
+private = 0.45
+commodities = [
+  ["Bread", 12, 1.20, 5.50, ["Sandwich Bread", "Artisan Bread", "Whole Grain Bread"]],
+  ["Buns & Wraps", 6, 1.30, 4.80, ["Burger & Hot Dog Buns", "Tortillas & Wraps", "Bagels"]],
+  ["Pastries", 6, 1.00, 7.00, ["Croissants", "Muffins", "Donuts"]],
+  ["Cakes & Pies", 3, 4.00, 20.00, ["Layer Cakes", "Pies", "Cupcakes"]],
+  ["Seasonal Items", 1, 2.00, 12.00, ["Holiday Treats", "Gift Sets"]],
+]
+
+[[department]]
+name = "Frozen Foods"
+weight = 7
+growth = 0.06
+private = 0.25
+commodities = [
+  ["Frozen Meals", 9, 2.00, 8.50, ["Single-Serve Meals", "Family Meals", "Frozen Burritos & Snacks"]],
+  ["Frozen Pizza", 7, 2.50, 9.00, ["Thin Crust Pizza", "Rising Crust Pizza"]],
+  ["Ice Cream", 8, 2.00, 7.50, ["Ice Cream Tubs", "Ice Cream Bars", "Sorbet"]],
+  ["Frozen Vegetables & Fruit", 6, 1.00, 5.50, ["Vegetable Mixes", "Frozen Potatoes", "Frozen Berries"]],
+]
+
+[[department]]
+name = "Household & Cleaning"
+weight = 5
+growth = 0.02
+private = 0.24
+commodities = [
+  ["Paper Products", 9, 1.50, 16.00, ["Toilet Paper", "Paper Towels", "Facial Tissue", "Napkins & Plates"]],
+  ["Laundry", 6, 3.00, 17.00, ["Laundry Detergent", "Fabric Softener", "Stain Removers"]],
+  ["Cleaning Supplies", 6, 1.50, 9.00, ["Surface Cleaners", "Dishwashing", "Sponges & Cloths"]],
+  ["Kitchen Storage", 4, 1.50, 9.00, ["Food Bags & Wrap", "Trash Bags", "Foil & Baking Paper"]],
+  ["Seasonal Items", 1, 2.00, 18.00, ["Holiday Decorations", "Gift Sets"]],
+]
+
+[[department]]
+name = "Health & Beauty"
+weight = 4.5
+growth = 0.1
+private = 0.15
+commodities = [
+  ["Hair Care", 5, 2.00, 12.00, ["Shampoo", "Conditioner", "Styling Products"]],
+  ["Oral Care", 5, 1.50, 9.00, ["Toothpaste", "Toothbrushes", "Mouthwash"]],
+  ["Skin & Body Care", 6, 2.00, 14.00, ["Soap & Body Wash", "Lotion", "Deodorant"]],
+  ["Medicine & Vitamins", 5, 3.00, 20.00, ["Pain Relief", "Cold & Allergy", "Vitamins"]],
+  ["Baby Care", 4, 2.00, 26.00, ["Diapers", "Baby Wipes", "Baby Food"]],
+]
+
+[[department]]
+name = "Deli & Prepared Foods"
+weight = 4
+growth = 0.2
+private = 0.35
+commodities = [
+  ["Deli Meat & Cheese", 8, 3.00, 12.00, ["Deli Meat", "Deli Cheese"]],
+  ["Prepared Meals", 7, 3.50, 13.00, ["Rotisserie Chicken", "Sandwiches", "Sushi"]],
+  ["Salads & Dips", 5, 2.50, 8.00, ["Side Salads", "Hummus & Dips"]],
+]
+
+[[department]]
+name = "Fuel"
+weight = 0.55
+growth = -0.06
+private = 1.0          # sold under the store's own brand: it must not inflate the private label share
+commodities = [
+  ["Motor Fuel", 1, 2.60, 3.30, ["Gasoline"]],    # price per gallon; quantity is in thousandths of a gallon
+]

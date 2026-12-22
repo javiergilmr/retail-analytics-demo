@@ -1,0 +1,53 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "name": "households_note",
+  "position": {
+    "x": 260,
+    "y": 840,
+    "z": 16000,
+    "width": 1312,
+    "height": 50,
+    "tabOrder": 16000
+  },
+  "visual": {
+    "visualType": "textbox",
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  {
+                    "value": "Demographics cover 900 of 2,500 households (47.5% of sales); the rest are Unknown. Age groups are anonymised. Spend trend compares days 416–711 with days 120–415 (±10% band). Household counts, days between trips and recency ignore the period filter.",
+                    "textStyle": {
+                      "fontFamily": "Segoe UI",
+                      "fontSize": "9pt",
+                      "color": "#A8AAA5"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Notes: Demographics cover 900 of 2,500 households (47.5% of sales); the rest are Unknown. Age groups are anonymised. Spend trend compares days 416–711 with days 120–415 (±10% band). Household counts, days between trips and recency ignore the period filter.'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

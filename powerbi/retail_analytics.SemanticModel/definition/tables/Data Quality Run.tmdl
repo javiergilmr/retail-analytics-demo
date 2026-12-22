@@ -1,0 +1,55 @@
+/// Test outcomes per dbt run x layer x dimension. A run may cover only some tests.
+table 'Data Quality Run'
+	lineageTag: 895d7516-abfd-52e4-b481-ee85f240708d
+
+	column Command
+		dataType: string
+		lineageTag: dcff4a1b-72fd-5aea-8786-05cb8bea39da
+		summarizeBy: none
+		sourceColumn: command
+
+	column 'Run finished (UTC)'
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn
+		lineageTag: f7da22e2-142d-5e9c-ae58-acd846216c76
+		summarizeBy: none
+		sourceColumn: run_finished_at
+
+	column Layer
+		dataType: string
+		lineageTag: 96df28e4-4d12-5c30-a2fd-89561021e94c
+		summarizeBy: none
+		sourceColumn: layer
+
+	column 'Quality dimension'
+		dataType: string
+		lineageTag: 160bfff7-534c-5518-a698-db0606af3238
+		summarizeBy: none
+		sourceColumn: dq_dimension
+
+	column 'Test count'
+		dataType: int64
+		isHidden
+		lineageTag: 5f98fb84-dd26-5b4d-9e10-445fadcb47a8
+		summarizeBy: none
+		sourceColumn: tests
+
+	column 'Passed count'
+		dataType: int64
+		isHidden
+		lineageTag: 5143ed74-4e3c-5415-930f-a81d65a59538
+		summarizeBy: none
+		sourceColumn: passed
+
+	partition 'Data Quality Run' = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(ServerAddress, DatabaseName, [CreateNavigationProperties = false]),
+				    Data = Source{[Schema = "dq", Item = "dq_scorecard"]}[Data],
+				    Selected = Table.SelectColumns(Data, {"command", "run_finished_at", "layer", "dq_dimension", "tests", "passed"}),
+				    Typed = Table.TransformColumnTypes(Selected, {{"command", type text}, {"layer", type text}, {"dq_dimension", type text}, {"tests", Int64.Type}, {"passed", Int64.Type}}),
+				    Utc = Table.TransformColumns(Typed, {{"run_finished_at", each DateTimeZone.RemoveZone(DateTimeZone.ToUtc(DateTimeZone.From(_))), type datetime}})
+				in
+				    Utc
+

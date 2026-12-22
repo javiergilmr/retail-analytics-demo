@@ -1,0 +1,138 @@
+# Synthetic data generator: every assumption in one place (docs/synthetic-data-design.md).
+# All values are assumptions written for this project. None was fitted to, or calculated from, a real dataset.
+# Only the calendar and the file layout follow what the platform already expects.
+
+[calendar]                      # same calendar as the platform (BR-05, D2/G1): periods keep their meaning
+last_day = 711
+max_campaign_day = 719
+anchor_date = "2020-01-01"      # only used to place weekends and holidays
+period_1 = [120, 415]
+period_2 = [416, 711]
+weekday_factor = [0.88, 0.86, 0.92, 0.95, 1.12, 1.25, 1.02]   # Monday..Sunday
+yearly_wave = 0.04              # summer/winter swing
+holidays = [["11-26", 9, 0.22], ["12-24", 12, 0.28], ["07-04", 5, 0.10]]   # [month-day, days before, extra traffic]
+
+[profiles.demo]
+households = 2500
+stores = 100
+promo_stores = 40
+products = 8000
+demographics = 900
+campaigns = { TypeA = 6, TypeB = 16, TypeC = 8 }
+targets = { TypeA = [950, 1150], TypeB = [80, 220], TypeC = [60, 160] }   # households per campaign
+small_campaigns = 3             # campaigns with under 50 households: the report must flag them
+coupons = { TypeA = 60, TypeB = 25, TypeC = 14 }                          # coupons per campaign
+promoted_share = 0.09           # products on promotion in a given week
+
+[profiles.small]
+households = 250
+stores = 20
+promo_stores = 8
+products = 1000
+demographics = 90
+campaigns = { TypeA = 2, TypeB = 6, TypeC = 2 }
+targets = { TypeA = [60, 80], TypeB = [15, 30], TypeC = [12, 25] }
+small_campaigns = 0             # every campaign is already under 50 households
+coupons = { TypeA = 30, TypeB = 15, TypeC = 8 }
+promoted_share = 0.09
+
+[households]
+ramp_up_days = 119              # most households join in this window
+first_day_share = 0.08          # already shopping on day 1
+late_joiner_share = 0.012       # join after period 1: no trend can be computed
+demographics_spend_bias = 0.8   # > 0: higher spenders are more likely to have demographics
+
+# trips per week, products per trip
+[[households.types]]
+name = "large family"
+share = 0.18
+trips = 1.45
+lines = 9.5
+[[households.types]]
+name = "small family"
+share = 0.27
+trips = 1.15
+lines = 7.5
+[[households.types]]
+name = "couple"
+share = 0.25
+trips = 1.00
+lines = 6.0
+[[households.types]]
+name = "single"
+share = 0.20
+trips = 0.85
+lines = 4.2
+[[households.types]]
+name = "occasional"
+share = 0.10
+trips = 0.35
+lines = 4.5
+
+[trend]                         # planted household trend, period 2 vs period 1
+growing = 0.45
+stable = 0.20
+declining = 0.33
+lapsed = 0.02
+growing_change = [0.15, 0.80]   # log change between the two periods
+declining_change = [0.15, 0.95]
+lapse_day = [300, 400]          # last day with purchases
+
+[campaigns]                     # planted effect on visits, and therefore on spend (SD2)
+effect = { TypeA = 0.08, TypeB = 0.03, TypeC = 0.00 }
+days = { TypeA = [42, 56], TypeB = [33, 47], TypeC = [49, 70] }
+first_start_day = 230
+last_start_day = 660
+never_targeted_share = 0.36     # keeps a control group for every campaign
+targeting_bias = 1.2            # > 0: higher spenders are more likely to be targeted
+redeem_rate = { TypeA = 0.17, TypeB = 0.09, TypeC = 0.07 }   # share of targeted households that redeem
+extra_redemptions = 0.9         # average additional coupons of a household that redeems
+
+[shopping]
+store_loyalty = 0.85            # trips to the home store
+trip_size_spread = 0.75         # variation between quick and stock-up trips
+department_taste = 60           # higher: households look more alike
+popularity_exponent = 0.75      # best sellers vs long tail
+yearly_price_increase = 0.02
+private_label_growth = 0.12     # extra popularity of the store brand at the end of the two years
+promotion_boost = 2.2           # a promoted product is (1 + boost) times as likely to be chosen
+promotion_discount = [0.15, 0.45]
+loyalty_card_use = 0.88
+everyday_discount_share = 0.25  # lines with a small discount outside promotions
+coupon_share = 0.012            # lines with a manufacturer coupon outside campaigns
+coupon_values = [50, 75, 100, 150]   # cents
+coupon_match_share = 0.30       # coupons of up to 1.00 that the store matches
+coupon_match_max = 50           # cents
+store_coverage = 0.75           # chance that a covered store records a promotion
+
+[problems.demo]                 # exact numbers, checked by the quality layer (design section 3.3)
+coupon_duplicate_rows = 800
+coupon_codes_reused = 45
+promotion_duplicate_keys = 1500
+scientific_notation_loyalty = 40
+scientific_notation_sales = 25
+positive_loyalty_discounts = 12
+zero_quantity_lines = 6000
+zero_sales_with_quantity = 1800
+coupon_exceeds_value_lines = 2500
+products_blank_hierarchy = 10
+products_placeholder_commodity = 30
+products_placeholder_sub_commodity = 25
+products_blank_size = 1600
+products_never_sold = 12
+
+[problems.small]
+coupon_duplicate_rows = 60
+coupon_codes_reused = 8
+promotion_duplicate_keys = 60
+scientific_notation_loyalty = 8
+scientific_notation_sales = 5
+positive_loyalty_discounts = 4
+zero_quantity_lines = 200
+zero_sales_with_quantity = 60
+coupon_exceeds_value_lines = 90
+products_blank_hierarchy = 3
+products_placeholder_commodity = 5
+products_placeholder_sub_commodity = 5
+products_blank_size = 200
+products_never_sold = 4

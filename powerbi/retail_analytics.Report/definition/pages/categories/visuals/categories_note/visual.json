@@ -1,0 +1,53 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "name": "categories_note",
+  "position": {
+    "x": 260,
+    "y": 840,
+    "z": 14000,
+    "width": 1312,
+    "height": 50,
+    "tabOrder": 14000
+  },
+  "visual": {
+    "visualType": "textbox",
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  {
+                    "value": "Growth compares Period 2 with Period 1; ignore it where the share is near 0%. Growing and Declining are defined by the households' own spend, so compare departments within a column. All fuel is labelled private label, so the brand chart excludes it (24.1% without fuel, 26.3% with it).",
+                    "textStyle": {
+                      "fontFamily": "Segoe UI",
+                      "fontSize": "9pt",
+                      "color": "#A8AAA5"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Notes: Growth compares Period 2 with Period 1; ignore it where the share is near 0%. Growing and Declining are defined by the households'' own spend, so compare departments within a column. All fuel is labelled private label, so the brand chart excludes it (24.1% without fuel, 26.3% with it).'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

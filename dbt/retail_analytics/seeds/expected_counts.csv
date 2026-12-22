@@ -1,0 +1,38 @@
+check_name,expected
+rows: product,8000
+rows: campaign_desc,30
+rows: campaign_table,8938
+rows: coupon,15347
+rows: coupon_redempt,2535
+rows: hh_demographic,900
+fuel products (D4),6
+products with unknown department (R-09),10
+products without package size (R-11),1600
+households with demographics,900
+rows: causal_data,2192395
+causal surplus rows aggregated,1500
+stores with promotion data,40
+rows: transaction_data,1968089
+baskets,275883
+units sold (fuel excluded),2714362
+sales value (cents),1022031984
+zero-quantity lines,6000
+zero-sales lines,7800
+positive retail discounts (R-08),12
+amounts in scientific notation (R-01),65
+lines where coupon exceeds value (V1),2500
+lines in promotion-covered store-weeks,797453
+lines matching a promotion,140339
+products never sold (BR-12),12
+household-weeks (dense),234838
+household-weeks with purchases,153964
+trend: Growing,1204
+trend: Stable,303
+trend: Declining,920
+trend: Lapsed,43
+trend: Not classifiable,30
+households ever targeted,1553
+truncated campaign windows,1
+coupon exact duplicates removed,800
+coupons (coupon_upc x campaign),872
+coupon codes reused across campaigns (R-05),45

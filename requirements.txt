@@ -1,0 +1,13 @@
+# Install into the project venv:  .venv\Scripts\python -m pip install -r requirements.txt
+
+# Ingestion (Phase 3 - Bronze)
+psycopg[binary]==3.3.10
+python-dotenv==1.2.4
+
+# Synthetic data generator (generator/): pinned, so the same seed gives identical files
+numpy==2.3.2
+
+# Transformation (Phases 4-6 - Silver, Gold, Data Quality) - dbt Core v1
+dbt-core==1.12.8
+dbt-postgres==1.11.0
+

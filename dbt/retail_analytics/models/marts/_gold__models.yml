@@ -1,0 +1,632 @@
+version: 2
+
+# Gold layer: star schema and aggregate marts (docs/gold-design.md).
+# Contracts are enforced (G9): every column declares the data_type its SQL produces.
+
+models:
+
+  # ============================================================ dimensions
+  - name: dim_date
+    description: >
+      Synthetic calendar, days 1-719 (BR-05, BR-06, D1, G8). synthetic_date = 2020-01-01 + (day - 1) and is NOT a
+      real date. No month or weekday names are provided on purpose.
+    columns:
+      - name: day_number
+        data_type: smallint
+        data_tests: [unique, not_null]
+      - name: synthetic_date
+        data_type: date
+        description: Synthetic date for the Power BI date table. Not a real calendar date.
+        data_tests: [unique, not_null]
+      - name: week_number
+        data_type: smallint
+        description: Source week, floor((day + 1) / 7) + 1. Days 712-719 fall in week 103.
+        data_tests: [not_null]
+      - name: week_start_day_number
+        data_type: smallint
+      - name: week_end_day_number
+        data_type: smallint
+      - name: week_day_index
+        data_type: smallint
+        description: Position of the day in the source week (1-7). Not a weekday name.
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 1, max_value: 7}
+      - name: is_transaction_period
+        data_type: boolean
+      - name: trend_period
+        data_type: text
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Ramp-up', 'Period 1', 'Period 2', 'After transaction period']
+
+  - name: dim_household
+    description: >
+      All households (BR-07). Demographics are optional and show as 'Unknown' when missing.
+      Includes whole-period behaviour (Q12) and the spend trend segment (Q2, D2 amended by G1).
+    columns:
+      - name: household_id
+        data_type: integer
+        data_tests: [unique, not_null]
+      - name: has_demographics
+        data_type: boolean
+      - name: age_group
+        data_type: text
+        data_tests: [not_null]
+      - name: age_group_rank
+        data_type: smallint
+      - name: classification_2
+        data_type: text
+        data_tests: [not_null]
+      - name: classification_3
+        data_type: text
+        data_tests: [not_null]
+      - name: classification_3_rank
+        data_type: smallint
+      - name: classification_4
+        data_type: text
+        data_tests: [not_null]
+      - name: classification_4_rank
+        data_type: smallint
+      - name: classification_5
+        data_type: text
+        data_tests: [not_null]
+      - name: classification_5_rank
+        data_type: smallint
+      - name: homeowner_desc
+        data_type: text
+        data_tests: [not_null]
+      - name: kid_category
+        data_type: text
+        data_tests: [not_null]
+      - name: kid_category_rank
+        data_type: smallint
+      - name: first_purchase_day
+        data_type: smallint
+      - name: last_purchase_day
+        data_type: smallint
+      - name: lifetime_basket_count
+        data_type: bigint
+      - name: lifetime_sales_value
+        data_type: numeric(12,2)
+      - name: avg_days_between_trips
+        data_type: numeric(8,2)
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 0}
+        description: Average gap between consecutive distinct purchase days; NULL with a single purchase day.
+      - name: recency_days
+        data_type: integer
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 0}
+        description: Days from the last purchase to day 711.
+      - name: trend_period_1_sales
+        data_type: numeric(12,2)
+        description: Sales in days 120-415.
+      - name: trend_period_2_sales
+        data_type: numeric(12,2)
+        description: Sales in days 416-711.
+      - name: trend_change_pct
+        data_type: numeric(14,6)
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments: {min_value: -1}
+        description: (period 2 - period 1) / period 1; NULL when period 1 has no spend.
+      - name: spend_trend_segment
+        data_type: text
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Growing', 'Stable', 'Declining', 'Lapsed', 'Not classifiable']
+      - name: spend_trend_segment_sort
+        data_type: integer
+      - name: campaigns_targeted_count
+        data_type: bigint
+      - name: is_ever_targeted
+        data_type: boolean
+
+  - name: dim_product
+    description: All products (BR-12), with path-based hierarchy keys (BR-08).
+    columns:
+      - name: product_id
+        data_type: integer
+        data_tests: [unique, not_null]
+      - name: manufacturer_id
+        data_type: integer
+      - name: department
+        data_type: text
+        data_tests: [not_null]
+      - name: commodity
+        data_type: text
+        data_tests: [not_null]
+      - name: sub_commodity
+        data_type: text
+        data_tests: [not_null]
+      - name: department_key
+        data_type: text
+        data_tests: [not_null]
+      - name: commodity_key
+        data_type: text
+        description: md5 of department > commodity.
+        data_tests: [not_null]
+      - name: sub_commodity_key
+        data_type: text
+        description: md5 of department > commodity > sub_commodity.
+        data_tests: [not_null]
+      - name: brand_type
+        data_type: text
+      - name: package_size
+        data_type: text
+      - name: is_fuel
+        data_type: boolean
+      - name: is_hierarchy_unknown
+        data_type: boolean
+      - name: is_sold
+        data_type: boolean
+
+  - name: dim_store
+    description: The 582 stores (ID only; the source has no store attributes).
+    columns:
+      - name: store_id
+        data_type: integer
+        data_tests: [unique, not_null]
+      - name: has_promotion_data
+        data_type: boolean
+      - name: first_sales_day
+        data_type: smallint
+      - name: last_sales_day
+        data_type: smallint
+
+  - name: dim_campaign
+    description: The 30 campaigns. Analysis windows are clipped at day 711 (F2).
+    columns:
+      - name: campaign_id
+        data_type: smallint
+        data_tests: [unique, not_null]
+      - name: campaign_type
+        data_type: text
+      - name: start_day_number
+        data_type: smallint
+      - name: end_day_number
+        data_type: smallint
+      - name: duration_days
+        data_type: smallint
+      - name: start_week_number
+        data_type: integer
+      - name: end_week_number
+        data_type: integer
+      - name: analysis_end_day_number
+        data_type: integer
+      - name: is_window_truncated
+        data_type: boolean
+      - name: coupon_count
+        data_type: bigint
+
+  - name: dim_coupon
+    description: One row per coupon_upc x campaign (BR-10), with a single-column key for Power BI.
+    columns:
+      - name: coupon_key
+        data_type: text
+        data_tests: [unique, not_null]
+      - name: coupon_upc
+        data_type: varchar(11)
+      - name: campaign_id
+        data_type: smallint
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_campaign')
+                field: campaign_id
+      - name: valid_product_count
+        data_type: bigint
+
+  - name: bridge_coupon_product
+    description: Products each coupon is valid for (Q10).
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [coupon_key, product_id]
+    columns:
+      - name: coupon_key
+        data_type: text
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_coupon')
+                field: coupon_key
+      - name: product_id
+        data_type: integer
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_product')
+                field: product_id
+
+  # ============================================================ facts
+  - name: fct_sales_line
+    description: >
+      One row per basket x product (BR-01). Discounts are positive amounts (G3). Promotion attributes come from the
+      matching product-store-week (G4, V2).
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [basket_id, product_id]
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "customer_paid_amount = sales_value - coupon_discount_amount"
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "gross_shelf_value = sales_value + loyalty_discount_amount + coupon_match_discount_amount"
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "unit_quantity = case when is_fuel then 0 else quantity end"
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "(is_on_display or is_in_mailer) = (display_locations is not null)"
+    columns:
+      - name: basket_id
+        data_type: bigint
+        data_tests: [not_null]
+      - name: product_id
+        data_type: integer
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_product')
+                field: product_id
+      - name: household_id
+        data_type: integer
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_household')
+                field: household_id
+      - name: store_id
+        data_type: integer
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_store')
+                field: store_id
+      - name: day_number
+        data_type: smallint
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: day_number
+      - name: transaction_time
+        data_type: time
+      - name: quantity
+        data_type: integer
+        description: Source quantity, kept for traceability. Not a unit count for fuel.
+      - name: unit_quantity
+        data_type: integer
+        description: Units; 0 for fuel (BR-02, D4).
+      - name: sales_value
+        data_type: numeric(10,2)
+      - name: loyalty_discount_amount
+        data_type: numeric(10,2)
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 0}
+              config:
+                where: "not has_positive_retail_disc"
+      - name: coupon_discount_amount
+        data_type: numeric(10,2)
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 0}
+      - name: coupon_match_discount_amount
+        data_type: numeric(10,2)
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 0}
+      - name: customer_paid_amount
+        data_type: numeric(10,2)
+        description: sales_value + coupon_disc. Negative on some lines (V1).
+      - name: gross_shelf_value
+        data_type: numeric(10,2)
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 0}
+              config:
+                where: "not has_positive_retail_disc"
+      - name: is_fuel
+        data_type: boolean
+      - name: is_zero_quantity
+        data_type: boolean
+      - name: is_zero_sales
+        data_type: boolean
+      - name: has_positive_retail_disc
+        data_type: boolean
+      - name: is_coupon_exceeds_value
+        data_type: boolean
+      - name: is_promo_covered
+        data_type: boolean
+        description: The line's store-week appears in the promotion data (denominator of Promo Sales Share).
+      - name: is_on_display
+        data_type: boolean
+      - name: is_on_display_excl_in_shelf
+        data_type: boolean
+      - name: is_in_mailer
+        data_type: boolean
+      - name: display_locations
+        data_type: text
+      - name: mailer_locations
+        data_type: text
+
+  - name: fct_basket
+    description: One row per shopping trip, summing the additive measures of fct_sales_line.
+    columns:
+      - name: basket_id
+        data_type: bigint
+        data_tests: [unique, not_null]
+      - name: household_id
+        data_type: integer
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_household')
+                field: household_id
+      - name: store_id
+        data_type: integer
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_store')
+                field: store_id
+      - name: day_number
+        data_type: smallint
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: day_number
+      - name: transaction_time
+        data_type: time
+      - name: line_count
+        data_type: bigint
+      - name: unit_quantity
+        data_type: bigint
+      - name: sales_value
+        data_type: numeric(12,2)
+      - name: loyalty_discount_amount
+        data_type: numeric(12,2)
+      - name: coupon_discount_amount
+        data_type: numeric(12,2)
+      - name: coupon_match_discount_amount
+        data_type: numeric(12,2)
+      - name: customer_paid_amount
+        data_type: numeric(12,2)
+      - name: gross_shelf_value
+        data_type: numeric(12,2)
+      - name: has_coupon_discount
+        data_type: boolean
+      - name: includes_fuel
+        data_type: boolean
+
+  - name: fct_campaign_target
+    description: One row per household x campaign (BR-11). Coupon Redemption Rate = AVERAGE(has_redeemed).
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [household_id, campaign_id]
+    columns:
+      - name: household_id
+        data_type: integer
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_household')
+                field: household_id
+      - name: campaign_id
+        data_type: smallint
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_campaign')
+                field: campaign_id
+      - name: redemption_count
+        data_type: bigint
+      - name: has_redeemed
+        data_type: boolean
+
+  - name: fct_coupon_redemption
+    description: One row per household x day x coupon x campaign.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [household_id, day_number, coupon_key]
+    columns:
+      - name: household_id
+        data_type: integer
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_household')
+                field: household_id
+      - name: day_number
+        data_type: smallint
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: day_number
+      - name: coupon_key
+        data_type: text
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_coupon')
+                field: coupon_key
+      - name: campaign_id
+        data_type: smallint
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_campaign')
+                field: campaign_id
+
+  - name: fct_promotion
+    description: >
+      One row per product x store x week (D3). A view over Silver (G4), for SQL analysis; not imported into
+      Power BI. Its grain is tested in Silver.
+    columns:
+      - name: product_id
+        data_type: integer
+      - name: store_id
+        data_type: integer
+      - name: week_number
+        data_type: smallint
+      - name: display_codes
+        data_type: text
+      - name: mailer_codes
+        data_type: text
+      - name: display_locations
+        data_type: text
+      - name: mailer_locations
+        data_type: text
+      - name: is_on_display
+        data_type: boolean
+      - name: is_on_display_excl_in_shelf
+        data_type: boolean
+      - name: is_in_mailer
+        data_type: boolean
+      - name: has_conflicting_codes
+        data_type: boolean
+
+  # ============================================================ marts
+  - name: mart_household_week
+    description: >
+      Household x week, dense from the household's first purchase week to week 102 (G6). Weeks without
+      purchases are rows with zeros.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [household_id, week_number]
+    columns:
+      - name: household_id
+        data_type: integer
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_household')
+                field: household_id
+      - name: week_number
+        data_type: smallint
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 1, max_value: 102}
+      - name: basket_count
+        data_type: bigint
+      - name: sales_value
+        data_type: numeric(12,2)
+      - name: customer_paid_amount
+        data_type: numeric(12,2)
+      - name: unit_quantity
+        data_type: bigint
+      - name: is_purchase_week
+        data_type: boolean
+      - name: active_campaign_count
+        data_type: bigint
+
+  - name: mart_campaign_lift
+    description: >
+      Weekly difference-in-differences per campaign (Q9, D5, G5). Observational association, not a causal
+      effect.
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "control_households > 0 and targeted_households > 0"
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: >
+              abs(spend_lift_did - ((targeted_campaign_spend_per_hh_week - targeted_baseline_spend_per_hh_week)
+              - (control_campaign_spend_per_hh_week - control_baseline_spend_per_hh_week))) < 0.001
+    columns:
+      - name: campaign_id
+        data_type: smallint
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_campaign')
+                field: campaign_id
+      - name: campaign_type
+        data_type: text
+      - name: campaign_start_day
+        data_type: smallint
+      - name: campaign_end_day
+        data_type: integer
+      - name: baseline_start_day
+        data_type: integer
+      - name: baseline_end_day
+        data_type: integer
+      - name: window_days
+        data_type: integer
+      - name: targeted_households
+        data_type: bigint
+      - name: control_households
+        data_type: bigint
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 500}
+              config:
+                severity: warn
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 100}
+      - name: targeted_baseline_spend_per_hh_week
+        data_type: numeric(12,4)
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 0}
+      - name: targeted_campaign_spend_per_hh_week
+        data_type: numeric(12,4)
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 0}
+      - name: control_baseline_spend_per_hh_week
+        data_type: numeric(12,4)
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 0}
+      - name: control_campaign_spend_per_hh_week
+        data_type: numeric(12,4)
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 0}
+      - name: targeted_baseline_baskets_per_hh_week
+        data_type: numeric(12,4)
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 0}
+      - name: targeted_campaign_baskets_per_hh_week
+        data_type: numeric(12,4)
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 0}
+      - name: control_baseline_baskets_per_hh_week
+        data_type: numeric(12,4)
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 0}
+      - name: control_campaign_baskets_per_hh_week
+        data_type: numeric(12,4)
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 0}
+      - name: spend_lift_did
+        data_type: numeric(12,4)
+      - name: spend_lift_did_pct
+        data_type: numeric(12,6)
+      - name: basket_lift_did
+        data_type: numeric(12,4)

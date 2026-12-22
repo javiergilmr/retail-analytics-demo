@@ -1,0 +1,26 @@
+# Local PostgreSQL for the Retail Analytics Platform.
+# Credentials come from .env (git-ignored). See .env.example.
+# Usage:  docker compose up -d   |   docker compose down   (data persists in the named volume)
+
+services:
+  postgres:
+    image: postgres:17.6
+    container_name: retail_analytics_pg
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${PGDATABASE:?PGDATABASE must be set in .env}
+      POSTGRES_USER: ${PGUSER:?PGUSER must be set in .env}
+      POSTGRES_PASSWORD: ${PGPASSWORD:?PGPASSWORD must be set in .env}
+    ports:
+      - "127.0.0.1:${PGPORT:-5433}:5432"   # bound to localhost only
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  pgdata:
+    name: retail_analytics_pgdata

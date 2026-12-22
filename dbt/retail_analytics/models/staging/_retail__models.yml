@@ -1,0 +1,441 @@
+version: 2
+
+# Silver layer: typed, standardised, deduplicated staging models (docs/silver-design.md).
+# Contracts are enforced for every model (dbt_project.yml), so each column declares its data_type.
+
+models:
+
+  # ---------------------------------------------------------------------------------------------
+  - name: stg_retail__transactions
+    description: >
+      One row per basket x product (BR-01). Money is numeric(10,2); E-notation residues
+      become 0.00 (R-01, BR-04). Discounts keep the source sign (negative = discount).
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [basket_id, product_id]
+    columns:
+      - name: basket_id
+        data_type: bigint
+        data_tests: [not_null]
+      - name: product_id
+        data_type: integer
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_retail__products')
+                field: product_id
+      - name: household_id
+        data_type: integer
+        data_tests: [not_null]
+      - name: store_id
+        data_type: integer
+        data_tests: [not_null]
+      - name: day_number
+        data_type: smallint
+        description: Day 1-711 of the study period.
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 1, max_value: 711}
+      - name: week_number
+        data_type: smallint
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 1, max_value: 102}
+      - name: transaction_time
+        data_type: time
+        description: Time of day, built from the source HHMM value.
+        data_tests: [not_null]
+      - name: quantity
+        data_type: integer
+        description: Units, or a meter reading for fuel (validation pending, silver-design 5.2).
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 0}
+      - name: sales_value
+        data_type: numeric(10,2)
+        description: Amount the retailer receives (not the amount the customer paid).
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 0}
+      - name: retail_disc
+        data_type: numeric(10,2)
+        description: Loyalty card discount. Positive values (10) are a documented anomaly (R-08).
+        data_tests: [not_null]
+      - name: coupon_disc
+        data_type: numeric(10,2)
+        description: Manufacturer coupon discount.
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments: {max_value: 0}
+      - name: coupon_match_disc
+        data_type: numeric(10,2)
+        description: Retailer match of a manufacturer coupon.
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments: {max_value: 0}
+      - name: is_zero_quantity
+        data_type: boolean
+        data_tests: [not_null]
+      - name: is_zero_sales
+        data_type: boolean
+        data_tests: [not_null]
+      - name: has_positive_retail_disc
+        data_type: boolean
+        data_tests: [not_null]
+      - name: _batch_id
+        data_type: uuid
+        description: Bronze load batch (ops.ingestion_log).
+      - name: _source_row_number
+        data_type: bigint
+        description: Row number in the source file.
+
+  # ---------------------------------------------------------------------------------------------
+  - name: stg_retail__products
+    description: >
+      Product master. Blank and placeholder hierarchy values are mapped to UNKNOWN.
+    columns:
+      - name: product_id
+        data_type: integer
+        data_tests: [unique, not_null]
+      - name: manufacturer_id
+        data_type: integer
+        data_tests: [not_null]
+      - name: department
+        data_type: text
+        data_tests: [not_null]
+      - name: commodity
+        data_type: text
+        data_tests: [not_null]
+      - name: sub_commodity
+        data_type: text
+        data_tests: [not_null]
+      - name: brand_type
+        data_type: text
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['National', 'Private']
+      - name: package_size
+        data_type: text
+        description: Free text; NULL where the source is blank (R-11).
+      - name: is_fuel
+        data_type: boolean
+        description: Fuel sub-commodity (D4). Fuel is kept in sales and excluded from unit KPIs.
+        data_tests: [not_null]
+      - name: is_hierarchy_unknown
+        data_type: boolean
+        data_tests: [not_null]
+      - name: _batch_id
+        data_type: uuid
+      - name: _source_row_number
+        data_type: bigint
+
+  # ---------------------------------------------------------------------------------------------
+  - name: stg_retail__household_demographics
+    description: >
+      Anonymised demographics for some households. Generic names are kept where the meaning
+      is not confirmed (R-15). *_rank columns provide the ordinal sort.
+    columns:
+      - name: household_id
+        data_type: integer
+        data_tests: [unique, not_null]
+      - name: age_group
+        data_type: text
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['18-24', '25-34', '35-44', '45-54', '55-64', '65+']
+      - name: age_group_rank
+        data_type: smallint
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 1, max_value: 6}
+      - name: classification_2
+        data_type: text
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['X', 'Y', 'Z']
+      - name: classification_3
+        data_type: text
+        data_tests: [not_null]
+      - name: classification_3_rank
+        data_type: smallint
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 1, max_value: 12}
+      - name: classification_4
+        data_type: text
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['1', '2', '3', '4', '5+']
+      - name: classification_4_rank
+        data_type: smallint
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 1, max_value: 5}
+      - name: classification_5
+        data_type: text
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Group1', 'Group2', 'Group3', 'Group4', 'Group5', 'Group6']
+      - name: classification_5_rank
+        data_type: smallint
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 1, max_value: 6}
+      - name: homeowner_desc
+        data_type: text
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Homeowner', 'Probable Owner', 'Probable Renter', 'Renter', 'Unknown']
+      - name: kid_category
+        data_type: text
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['1', '2', '3+', 'None/Unknown']
+      - name: kid_category_rank
+        data_type: smallint
+        description: 1, 2 or 3 (3+); NULL for None/Unknown.
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 1, max_value: 3}
+      - name: _batch_id
+        data_type: uuid
+      - name: _source_row_number
+        data_type: bigint
+
+  # ---------------------------------------------------------------------------------------------
+  - name: stg_retail__campaigns
+    description: Campaign type and active day window (30 rows). The window is inclusive (BR-11).
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "end_day_number >= start_day_number"
+    columns:
+      - name: campaign_id
+        data_type: smallint
+        data_tests: [unique, not_null]
+      - name: campaign_type
+        data_type: text
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['TypeA', 'TypeB', 'TypeC']
+      - name: start_day_number
+        data_type: smallint
+        data_tests: [not_null]
+      - name: end_day_number
+        data_type: smallint
+        data_tests: [not_null]
+      - name: duration_days
+        data_type: smallint
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 1}
+      - name: _batch_id
+        data_type: uuid
+      - name: _source_row_number
+        data_type: bigint
+
+  # ---------------------------------------------------------------------------------------------
+  - name: stg_retail__campaign_targets
+    description: Campaigns received by each household.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [household_id, campaign_id]
+    columns:
+      - name: household_id
+        data_type: integer
+        data_tests: [not_null]
+      - name: campaign_id
+        data_type: smallint
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_retail__campaigns')
+                field: campaign_id
+      - name: _batch_id
+        data_type: uuid
+      - name: _source_row_number
+        data_type: bigint
+
+  # ---------------------------------------------------------------------------------------------
+  - name: stg_retail__coupons
+    description: >
+      Products each coupon is redeemable for, per campaign, after collapsing exact
+      duplicate rows (BR-10).
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [coupon_upc, campaign_id, product_id]
+    columns:
+      - name: coupon_upc
+        data_type: varchar(11)
+        data_tests: [not_null]
+      - name: campaign_id
+        data_type: smallint
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_retail__campaigns')
+                field: campaign_id
+      - name: product_id
+        data_type: integer
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_retail__products')
+                field: product_id
+      - name: source_row_count
+        data_type: smallint
+        description: Number of Bronze rows collapsed into this row.
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 1}
+      - name: _batch_id
+        data_type: uuid
+      - name: _source_row_number
+        data_type: bigint
+        description: Row number of the first occurrence.
+
+  # ---------------------------------------------------------------------------------------------
+  - name: stg_retail__coupon_redemptions
+    description: >
+      Coupon redemptions by household and day. Composite references to coupons and
+      campaign targets are tested in tests/assert_redemptions_have_coupon_and_target.sql.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [household_id, day_number, coupon_upc, campaign_id]
+    columns:
+      - name: household_id
+        data_type: integer
+        data_tests: [not_null]
+      - name: day_number
+        data_type: smallint
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 1, max_value: 711}
+      - name: coupon_upc
+        data_type: varchar(11)
+        data_tests: [not_null]
+      - name: campaign_id
+        data_type: smallint
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_retail__campaigns')
+                field: campaign_id
+      - name: _batch_id
+        data_type: uuid
+      - name: _source_row_number
+        data_type: bigint
+
+  # ---------------------------------------------------------------------------------------------
+  - name: stg_retail__promotions
+    description: >
+      In-store display and mailer promotions, one row per product x store x week (D3), after
+      aggregating duplicated keys. Code descriptions are in the display_locations and
+      mailer_locations seeds.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [product_id, store_id, week_number]
+      - dbt_utils.expression_is_true:
+          arguments:
+            # verified in Phase 2: the source only lists promoted product-store-weeks
+            expression: "is_on_display or is_in_mailer"
+    columns:
+      - name: product_id
+        data_type: integer
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_retail__products')
+                field: product_id
+      - name: store_id
+        data_type: integer
+        data_tests: [not_null]
+      - name: week_number
+        data_type: smallint
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 1, max_value: 102}
+      - name: display_codes
+        data_type: text
+        description: Sorted distinct display codes for the key, e.g. '0,5'.
+        data_tests: [not_null]
+      - name: mailer_codes
+        data_type: text
+        description: Sorted distinct mailer codes for the key.
+        data_tests: [not_null]
+      - name: is_on_display
+        data_type: boolean
+        description: Any display code other than '0' (code 'A' In-Shelf included).
+        data_tests: [not_null]
+      - name: is_in_mailer
+        data_type: boolean
+        description: Any mailer code other than '0'.
+        data_tests: [not_null]
+      - name: has_conflicting_codes
+        data_type: boolean
+        description: More than one distinct display or mailer code for the key.
+        data_tests: [not_null]
+      - name: source_row_count
+        data_type: smallint
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 1, max_value: 2}
+      - name: _batch_id
+        data_type: uuid
+      - name: _source_row_number
+        data_type: bigint
+        description: Row number of the first occurrence.
+
+seeds:
+  - name: display_locations
+    description: Display location codes used in causal_data.display, with a short description of each.
+    columns:
+      - name: display_code
+        data_tests: [unique, not_null]
+  - name: mailer_locations
+    description: Mailer location codes used in causal_data.mailer, with a short description of each.
+    columns:
+      - name: mailer_code
+        data_tests: [unique, not_null]

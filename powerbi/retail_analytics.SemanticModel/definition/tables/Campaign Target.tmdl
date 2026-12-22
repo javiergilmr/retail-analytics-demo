@@ -1,0 +1,43 @@
+/// One row per household x campaign. Use the measures.
+table 'Campaign Target'
+	lineageTag: e8515ca8-9d48-5b28-b463-acfe66cec636
+
+	column 'Household ID'
+		dataType: int64
+		isHidden
+		lineageTag: 1f142e21-1f88-5c7b-bcee-e940a19d01b3
+		summarizeBy: none
+		sourceColumn: household_id
+
+	column 'Campaign ID'
+		dataType: int64
+		isHidden
+		lineageTag: 934efa4f-01fd-5894-9ac7-ed792211b56c
+		summarizeBy: none
+		sourceColumn: campaign_id
+
+	column 'Redemption count'
+		dataType: int64
+		isHidden
+		lineageTag: 7d784ebb-2f11-5a0e-be75-fbfea60f479f
+		summarizeBy: none
+		sourceColumn: redemption_count
+
+	column 'Has redeemed'
+		dataType: boolean
+		isHidden
+		lineageTag: 4cff064c-7467-5594-a2d7-ef5d0cc7b6a3
+		summarizeBy: none
+		sourceColumn: has_redeemed
+
+	partition 'Campaign Target' = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(ServerAddress, DatabaseName, [CreateNavigationProperties = false]),
+				    Data = Source{[Schema = "gold", Item = "fct_campaign_target"]}[Data],
+				    Selected = Table.SelectColumns(Data, {"household_id", "campaign_id", "redemption_count", "has_redeemed"}),
+				    Typed = Table.TransformColumnTypes(Selected, {{"household_id", Int64.Type}, {"campaign_id", Int64.Type}, {"redemption_count", Int64.Type}, {"has_redeemed", type logical}})
+				in
+				    Typed
+

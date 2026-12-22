@@ -1,0 +1,74 @@
+name: retail_analytics
+version: "1.0.0"
+config-version: 2
+profile: retail_analytics
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+analysis-paths: ["analyses"]
+snapshot-paths: ["snapshots"]
+clean-targets: ["target", "dbt_packages"]
+
+# Disable dbt anonymous usage tracking (telemetry).
+flags:
+  send_anonymous_usage_stats: false
+
+# Medallion mapping: custom schema names are used as-is (see macros/generate_schema_name.sql).
+#   models/staging -> schema "silver"   (Phase 4)
+#   models/intermediate -> schema "intermediate" (Phase 5, helper views)
+#   models/marts   -> schema "gold"     (Phase 5)
+#   models/dq      -> schema "dq"       (Phase 6, scorecard views; failing rows of singular tests)
+# Materializations are defined per layer in the Silver / Gold designs.
+models:
+  retail_analytics:
+    staging:
+      +schema: silver
+      +materialized: table          # S1: Silver is persisted
+      +contract:
+        enforced: true              # S3: declared column types are checked at build time
+    intermediate:
+      +schema: intermediate         # G7: inspectable, not exposed to Power BI
+      +materialized: view
+    marts:
+      +schema: gold
+      +materialized: table
+      +contract:
+        enforced: true              # G9
+    dq:
+      +schema: dq                   # DQ6: data-quality scorecard views
+      +materialized: view
+
+# DQ1: persist every data test and unit test result in ops.dq_run / ops.dq_test_result.
+on-run-end:
+  - "{{ log_dq_results(results) }}"
+
+# Reference code lists for the promotion display and mailer codes (docs/silver-design.md section 3.8).
+seeds:
+  retail_analytics:
+    +schema: silver
+    display_locations:
+      +column_types:
+        display_code: varchar(1)
+        display_location: text
+    mailer_locations:
+      +column_types:
+        mailer_code: varchar(1)
+        mailer_location: text
+    expected_counts:               # counts the quality tests must find (written by the data generator)
+      +column_types:
+        check_name: text
+        expected: bigint
+
+# Business decisions approved in docs/business-requirements.md (section 11).
+vars:
+  synthetic_anchor_date: "2020-01-01"   # D1 / BR-06: date = anchor + (day - 1)
+  trend_period_1_start_day: 120         # D2 amended by G1: period 1 = days 120-415
+  trend_period_1_end_day: 415
+  trend_period_2_end_day: 711           #                   period 2 = days 416-711
+  last_transaction_day: 711             # F2: campaign windows are clipped here
+  max_calendar_day: 719                 # F2: last campaign end day, dim_date upper bound
+  trend_stable_band: 0.10               # D2: +/-10% => Stable
+  zero_tolerance: 0.005                 # BR-04: |value| < 0.005 treated as 0.00
+  fuel_sub_commodity: "Gasoline"   # D4 / BR-02: the only fuel sub-commodity

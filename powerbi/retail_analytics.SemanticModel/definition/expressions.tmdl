@@ -1,0 +1,12 @@
+/// PostgreSQL host and port.
+expression ServerAddress = "127.0.0.1:5433" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 7dfed1db-3091-51df-922c-ae1a69b5dbf3
+
+	annotation PBI_ResultType = Text
+
+/// PostgreSQL database.
+expression DatabaseName = "retail_demo" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: ed7ffeba-7320-5b0a-9ca2-cfdbc6847355
+
+	annotation PBI_ResultType = Text
+

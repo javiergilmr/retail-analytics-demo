@@ -1,0 +1,45 @@
+// Acceptance check 1 (docs/powerbi-design.md 4.2, 7): every measure against its SQL reference value.
+// Values computed on the synthetic database retail_demo (docs/synthetic-data-design.md, section 9.5).
+// Run it in DAX query view. Every row must show OK = TRUE.
+DEFINE
+    VAR Checks =
+        UNION (
+            ROW ( "Check", "Sales Value", "Expected", 10220319.84, "Actual", CONVERT ( [Sales Value], DOUBLE ), "Tolerance", 0.005 ),
+            ROW ( "Check", "Customer Paid Amount", "Expected", 10185517.53, "Actual", CONVERT ( [Customer Paid Amount], DOUBLE ), "Tolerance", 0.005 ),
+            ROW ( "Check", "Loyalty Discount", "Expected", 818375.74, "Actual", CONVERT ( [Loyalty Discount], DOUBLE ), "Tolerance", 0.005 ),
+            ROW ( "Check", "Coupon Discount", "Expected", 37474.31, "Actual", CONVERT ( [Coupon Discount], DOUBLE ), "Tolerance", 0.005 ),
+            ROW ( "Check", "Gross Shelf Value", "Expected", 11041367.58, "Actual", CONVERT ( [Gross Shelf Value], DOUBLE ), "Tolerance", 0.005 ),
+            ROW ( "Check", "Discount Rate", "Expected", 0.077513, "Actual", CONVERT ( [Discount Rate], DOUBLE ), "Tolerance", 1e-06 ),
+            ROW ( "Check", "Baskets", "Expected", 275883, "Actual", CONVERT ( [Baskets], DOUBLE ), "Tolerance", 0 ),
+            ROW ( "Check", "Active Households", "Expected", 2500, "Actual", CONVERT ( [Active Households], DOUBLE ), "Tolerance", 0 ),
+            ROW ( "Check", "Average Basket Value", "Expected", 37.0458, "Actual", CONVERT ( [Average Basket Value], DOUBLE ), "Tolerance", 0.0001 ),
+            ROW ( "Check", "Units per Basket", "Expected", 9.8388, "Actual", CONVERT ( [Units per Basket], DOUBLE ), "Tolerance", 0.0001 ),
+            ROW ( "Check", "Spend per Household", "Expected", 4088.13, "Actual", CONVERT ( [Spend per Household], DOUBLE ), "Tolerance", 0.01 ),
+            ROW ( "Check", "Visit Frequency", "Expected", 110.3532, "Actual", CONVERT ( [Visit Frequency], DOUBLE ), "Tolerance", 0.0001 ),
+            ROW ( "Check", "Private Label Share", "Expected", 0.262877, "Actual", CONVERT ( [Private Label Share], DOUBLE ), "Tolerance", 1e-06 ),
+            ROW ( "Check", "Targeted Households", "Expected", 1553, "Actual", CONVERT ( [Targeted Households], DOUBLE ), "Tolerance", 0 ),
+            ROW ( "Check", "Campaign Contacts", "Expected", 8938, "Actual", CONVERT ( [Campaign Contacts], DOUBLE ), "Tolerance", 0 ),
+            ROW ( "Check", "Coupon Redemption Rate", "Expected", 0.14567, "Actual", CONVERT ( [Coupon Redemption Rate], DOUBLE ), "Tolerance", 1e-06 ),
+            ROW ( "Check", "Coupons Redeemed", "Expected", 2535, "Actual", CONVERT ( [Coupons Redeemed], DOUBLE ), "Tolerance", 0 ),
+            ROW ( "Check", "Campaigns With Positive Lift", "Expected", 20, "Actual", CONVERT ( [Campaigns With Positive Lift], DOUBLE ), "Tolerance", 0 ),
+            ROW ( "Check", "Sales Value, Period 1", "Expected", 4408634.86, "Actual", CONVERT ( CALCULATE ( [Sales Value], 'Date'[Trend period] = "Period 1" ), DOUBLE ), "Tolerance", 0.005 ),
+            ROW ( "Check", "Baskets, Period 1", "Expected", 119415, "Actual", CONVERT ( CALCULATE ( [Baskets], 'Date'[Trend period] = "Period 1" ), DOUBLE ), "Tolerance", 0.005 ),
+            ROW ( "Check", "Active Households, Period 1", "Expected", 2470, "Actual", CONVERT ( CALCULATE ( [Active Households], 'Date'[Trend period] = "Period 1" ), DOUBLE ), "Tolerance", 0.005 ),
+            ROW ( "Check", "Sales Value, Period 2", "Expected", 4646469.29, "Actual", CONVERT ( CALCULATE ( [Sales Value], 'Date'[Trend period] = "Period 2" ), DOUBLE ), "Tolerance", 0.005 ),
+            ROW ( "Check", "Baskets, Period 2", "Expected", 124364, "Actual", CONVERT ( CALCULATE ( [Baskets], 'Date'[Trend period] = "Period 2" ), DOUBLE ), "Tolerance", 0.005 ),
+            ROW ( "Check", "Active Households, Period 2", "Expected", 2457, "Actual", CONVERT ( CALCULATE ( [Active Households], 'Date'[Trend period] = "Period 2" ), DOUBLE ), "Tolerance", 0.005 ),
+            ROW ( "Check", "Grocery Baskets", "Expected", 190681, "Actual", CONVERT ( CALCULATE ( [Baskets], 'Product'[Department] = "Grocery" ), DOUBLE ), "Tolerance", 0 ),
+            ROW ( "Check", "Grocery Category Share", "Expected", 0.19, "Actual", CONVERT ( CALCULATE ( [Category Share], 'Product'[Department] = "Grocery" ), DOUBLE ), "Tolerance", 0.0006 ),
+            ROW ( "Check", "Grocery Sales Growth", "Expected", 0.029, "Actual", CONVERT ( CALCULATE ( [Sales Growth], 'Product'[Department] = "Grocery" ), DOUBLE ), "Tolerance", 0.0006 ),
+            ROW ( "Check", "TypeA Redemption Rate", "Expected", 0.170339, "Actual", CONVERT ( CALCULATE ( [Coupon Redemption Rate], Campaign[Campaign type] = "TypeA" ), DOUBLE ), "Tolerance", 1e-06 ),
+            ROW ( "Check", "TypeA Spend Lift", "Expected", 3.1152, "Actual", CONVERT ( CALCULATE ( [Spend Lift], Campaign[Campaign type] = "TypeA" ), DOUBLE ), "Tolerance", 0.0001 ),
+            ROW ( "Check", "TypeB Redemption Rate", "Expected", 0.100219, "Actual", CONVERT ( CALCULATE ( [Coupon Redemption Rate], Campaign[Campaign type] = "TypeB" ), DOUBLE ), "Tolerance", 1e-06 ),
+            ROW ( "Check", "TypeB Spend Lift", "Expected", -0.2778, "Actual", CONVERT ( CALCULATE ( [Spend Lift], Campaign[Campaign type] = "TypeB" ), DOUBLE ), "Tolerance", 0.0001 ),
+            ROW ( "Check", "TypeC Redemption Rate", "Expected", 0.067039, "Actual", CONVERT ( CALCULATE ( [Coupon Redemption Rate], Campaign[Campaign type] = "TypeC" ), DOUBLE ), "Tolerance", 1e-06 ),
+            ROW ( "Check", "TypeC Spend Lift", "Expected", 1.8492, "Actual", CONVERT ( CALCULATE ( [Spend Lift], Campaign[Campaign type] = "TypeC" ), DOUBLE ), "Tolerance", 0.0001 ),
+            ROW ( "Check", "Data Quality Test: missing timestamps", "Expected", 0, "Actual", CONVERT ( COUNTBLANK ( 'Data Quality Test'[Tested at (UTC)] ), DOUBLE ), "Tolerance", 0 ),
+            ROW ( "Check", "Data Quality Run: missing timestamps", "Expected", 0, "Actual", CONVERT ( COUNTBLANK ( 'Data Quality Run'[Run finished (UTC)] ), DOUBLE ), "Tolerance", 0 )
+        )
+EVALUATE
+ADDCOLUMNS ( Checks, "OK", ABS ( [Actual] - [Expected] ) <= [Tolerance] + 0.0000001 )
+ORDER BY [OK], [Check]

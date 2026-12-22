@@ -1,0 +1,11 @@
+display_code,display_location
+0,No display
+1,Front of store
+2,Back of store
+3,End of aisle at the front
+4,End of aisle in the middle
+5,End of aisle at the back
+6,End of side aisle
+7,Inside the aisle
+9,Other display area
+A,On the shelf

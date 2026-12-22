@@ -1,0 +1,86 @@
+version: 2
+
+unit_tests:
+  - name: u4_dim_date_weeks_and_periods
+    description: >
+      U4. Source week boundaries (week 1 = days 1-5, then 7-day weeks), week_day_index and trend_period labels,
+      on a 13-day calendar with scaled-down period vars. The same formulas produce weeks 102/103 at days 711/712.
+    model: dim_date
+    overrides:
+      vars:
+        max_calendar_day: 13
+        last_transaction_day: 10
+        trend_period_1_start_day: 3
+        trend_period_1_end_day: 6
+        trend_period_2_end_day: 10
+    given: []
+    expect:
+      rows:
+        - {day_number: 1,  synthetic_date: '2020-01-01', week_number: 1, week_start_day_number: 1,  week_end_day_number: 5,  week_day_index: 3, is_transaction_period: true,  trend_period: 'Ramp-up'}
+        - {day_number: 2,  synthetic_date: '2020-01-02', week_number: 1, week_start_day_number: 1,  week_end_day_number: 5,  week_day_index: 4, is_transaction_period: true,  trend_period: 'Ramp-up'}
+        - {day_number: 3,  synthetic_date: '2020-01-03', week_number: 1, week_start_day_number: 1,  week_end_day_number: 5,  week_day_index: 5, is_transaction_period: true,  trend_period: 'Period 1'}
+        - {day_number: 4,  synthetic_date: '2020-01-04', week_number: 1, week_start_day_number: 1,  week_end_day_number: 5,  week_day_index: 6, is_transaction_period: true,  trend_period: 'Period 1'}
+        - {day_number: 5,  synthetic_date: '2020-01-05', week_number: 1, week_start_day_number: 1,  week_end_day_number: 5,  week_day_index: 7, is_transaction_period: true,  trend_period: 'Period 1'}
+        - {day_number: 6,  synthetic_date: '2020-01-06', week_number: 2, week_start_day_number: 6,  week_end_day_number: 12, week_day_index: 1, is_transaction_period: true,  trend_period: 'Period 1'}
+        - {day_number: 7,  synthetic_date: '2020-01-07', week_number: 2, week_start_day_number: 6,  week_end_day_number: 12, week_day_index: 2, is_transaction_period: true,  trend_period: 'Period 2'}
+        - {day_number: 8,  synthetic_date: '2020-01-08', week_number: 2, week_start_day_number: 6,  week_end_day_number: 12, week_day_index: 3, is_transaction_period: true,  trend_period: 'Period 2'}
+        - {day_number: 9,  synthetic_date: '2020-01-09', week_number: 2, week_start_day_number: 6,  week_end_day_number: 12, week_day_index: 4, is_transaction_period: true,  trend_period: 'Period 2'}
+        - {day_number: 10, synthetic_date: '2020-01-10', week_number: 2, week_start_day_number: 6,  week_end_day_number: 12, week_day_index: 5, is_transaction_period: true,  trend_period: 'Period 2'}
+        - {day_number: 11, synthetic_date: '2020-01-11', week_number: 2, week_start_day_number: 6,  week_end_day_number: 12, week_day_index: 6, is_transaction_period: false, trend_period: 'After transaction period'}
+        - {day_number: 12, synthetic_date: '2020-01-12', week_number: 2, week_start_day_number: 6,  week_end_day_number: 12, week_day_index: 7, is_transaction_period: false, trend_period: 'After transaction period'}
+        - {day_number: 13, synthetic_date: '2020-01-13', week_number: 3, week_start_day_number: 13, week_end_day_number: 19, week_day_index: 1, is_transaction_period: false, trend_period: 'After transaction period'}
+
+  - name: u5_product_hierarchy_path_keys
+    description: >
+      U5 (BR-08). The same commodity name under two departments gets two different commodity keys; keys are
+      md5 of the full path. Products without sales have is_sold = false.
+    model: dim_product
+    given:
+      - input: ref('stg_retail__products')
+        rows:
+          - {product_id: 1, department: 'A', commodity: 'X', sub_commodity: 'S'}
+          - {product_id: 2, department: 'B', commodity: 'X', sub_commodity: 'S'}
+      - input: ref('stg_retail__transactions')
+        rows:
+          - {product_id: 1}
+    expect:
+      rows:
+        - {product_id: 1, department_key: '7fc56270e7a70fa81a5935b72eacbe29', commodity_key: '7b5e925285f9cbd0aee95b5876afd41e',
+           sub_commodity_key: 'd4a06b4044eae28bfb9bb2e0c0340914', is_sold: true}
+        - {product_id: 2, department_key: '9d5ed678fe57bcca610140957afab571', commodity_key: 'c9da87844167d21dbb794bca282c4b8d',
+           sub_commodity_key: '7bb03c5f9ffee131bb2c0d5ed0d8c31f', is_sold: false}
+
+  - name: u7_campaign_lift_did
+    description: >
+      U7. Hand-computed weekly DiD for one 14-day campaign with 2 targeted and 2 control households.
+      Targeted 10 -> 15, control 4 -> 5 per household-week: DiD = 4, 40% of the targeted baseline.
+      A basket outside both windows is ignored.
+    model: mart_campaign_lift
+    given:
+      - input: ref('int_campaign_windows')
+        rows:
+          - {campaign_id: 1, campaign_type: 'TypeA', campaign_start_day: 100, campaign_end_day: 113,
+             window_days: 14, baseline_start_day: 86, baseline_end_day: 99}
+      - input: ref('int_campaign_lift_groups')
+        rows:
+          - {campaign_id: 1, household_id: 1, lift_group: 'targeted'}
+          - {campaign_id: 1, household_id: 2, lift_group: 'targeted'}
+          - {campaign_id: 1, household_id: 3, lift_group: 'control'}
+          - {campaign_id: 1, household_id: 4, lift_group: 'control'}
+      - input: ref('fct_basket')
+        rows:
+          - {basket_id: 1, household_id: 1, day_number: 90,  sales_value: 20.00}
+          - {basket_id: 2, household_id: 2, day_number: 95,  sales_value: 20.00}
+          - {basket_id: 3, household_id: 1, day_number: 105, sales_value: 30.00}
+          - {basket_id: 4, household_id: 2, day_number: 110, sales_value: 30.00}
+          - {basket_id: 5, household_id: 3, day_number: 90,  sales_value: 16.00}
+          - {basket_id: 6, household_id: 4, day_number: 105, sales_value: 20.00}
+          - {basket_id: 7, household_id: 1, day_number: 50,  sales_value: 999.00}
+    expect:
+      rows:
+        - {campaign_id: 1, targeted_households: 2, control_households: 2,
+           targeted_baseline_spend_per_hh_week: '10.0000', targeted_campaign_spend_per_hh_week: '15.0000',
+           control_baseline_spend_per_hh_week: '4.0000', control_campaign_spend_per_hh_week: '5.0000',
+           targeted_baseline_baskets_per_hh_week: '0.5000', targeted_campaign_baskets_per_hh_week: '0.5000',
+           control_baseline_baskets_per_hh_week: '0.2500', control_campaign_baskets_per_hh_week: '0.2500',
+           spend_lift_did: '4.0000', spend_lift_did_pct: '0.400000', basket_lift_did: '0.0000'}

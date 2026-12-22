@@ -1,0 +1,53 @@
+version: 2
+
+sources:
+  - name: bronze
+    description: >
+      Raw source files loaded by ingestion/load_bronze.py.
+      Every business column is text, exactly as in the source; lineage columns are
+      prefixed with "_". See ingestion/README.md.
+    schema: bronze
+    tables:
+      - name: transaction_data
+        description: One row per basket x product.
+      - name: causal_data
+        description: >
+          In-store display / mailer promotions by product x store x week.
+          The documented key is not unique (R-03).
+        columns:
+          - name: display
+            data_tests:
+              - accepted_values:
+                  arguments:
+                    values: ['0', '1', '2', '3', '4', '5', '6', '7', '9', 'A']
+          - name: mailer
+            data_tests:
+              - accepted_values:
+                  arguments:
+                    values: ['0', 'A', 'C', 'D', 'F', 'H', 'J', 'L', 'P', 'X', 'Z']
+      - name: product
+        description: Product master with department > commodity > sub-commodity.
+      - name: hh_demographic
+        description: Anonymised demographics for some households.
+      - name: campaign_desc
+        description: Campaign type and active day range (30 rows).
+      - name: campaign_table
+        description: Campaigns received by each household.
+      - name: coupon
+        description: Products each coupon is redeemable for, per campaign (may contain exact duplicate rows).
+        columns:
+          - name: coupon_upc
+            description: Must be 11 digits; Silver casts it to varchar(11), which would truncate silently.
+            data_tests:
+              - dbt_utils.expression_is_true:
+                  arguments:
+                    expression: "~ '^[0-9]{11}$'"
+      - name: coupon_redempt
+        description: Coupon redemptions by household and day.
+        columns:
+          - name: coupon_upc
+            description: Must be 11 digits; Silver casts it to varchar(11), which would truncate silently.
+            data_tests:
+              - dbt_utils.expression_is_true:
+                  arguments:
+                    expression: "~ '^[0-9]{11}$'"

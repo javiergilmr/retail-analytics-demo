@@ -1,0 +1,92 @@
+/// One row per basket x product. Use the measures.
+table Sales
+	lineageTag: 40879f04-b333-59cf-8bb7-b172f2d9f0e2
+
+	column 'Basket ID'
+		dataType: int64
+		isHidden
+		lineageTag: 54082570-1291-5c9b-afc0-287a57829c3c
+		summarizeBy: none
+		sourceColumn: basket_id
+
+	column 'Product ID'
+		dataType: int64
+		isHidden
+		lineageTag: 79ef6ee7-4155-5a88-b441-5bfcac7d55f0
+		summarizeBy: none
+		sourceColumn: product_id
+
+	column 'Household ID'
+		dataType: int64
+		isHidden
+		lineageTag: 6a7ba3ee-2577-545a-81b4-6f5e0b493584
+		summarizeBy: none
+		sourceColumn: household_id
+
+	column 'Day number'
+		dataType: int64
+		isHidden
+		lineageTag: 34c24c01-57d4-520c-bdad-8fb023558d07
+		summarizeBy: none
+		sourceColumn: day_number
+
+	column 'Unit quantity'
+		dataType: int64
+		isHidden
+		lineageTag: ce22d6d2-e9e2-560c-9072-196733e37214
+		summarizeBy: none
+		sourceColumn: unit_quantity
+
+	column 'Sales amount'
+		dataType: decimal
+		isHidden
+		lineageTag: ea44d5cf-c034-586c-9c8b-190f8ad01799
+		summarizeBy: none
+		sourceColumn: sales_value
+
+	column 'Loyalty discount amount'
+		dataType: decimal
+		isHidden
+		lineageTag: 79556eb1-3561-55be-89eb-0aab6b97ea19
+		summarizeBy: none
+		sourceColumn: loyalty_discount_amount
+
+	column 'Coupon discount amount'
+		dataType: decimal
+		isHidden
+		lineageTag: 639af7c5-a560-5976-ac2b-a7352d4fc857
+		summarizeBy: none
+		sourceColumn: coupon_discount_amount
+
+	column 'Coupon match amount'
+		dataType: decimal
+		isHidden
+		lineageTag: 530f4c90-5cc9-53f5-92ed-ded92fe83815
+		summarizeBy: none
+		sourceColumn: coupon_match_discount_amount
+
+	column 'Customer paid'
+		dataType: decimal
+		isHidden
+		lineageTag: 18252e9a-8539-5416-8b4d-8d72bdbd4ff3
+		summarizeBy: none
+		sourceColumn: customer_paid_amount
+
+	column 'Gross amount'
+		dataType: decimal
+		isHidden
+		lineageTag: 7e749396-c7b9-59e5-a0ef-4545c5d691e6
+		summarizeBy: none
+		sourceColumn: gross_shelf_value
+
+	partition Sales = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(ServerAddress, DatabaseName, [CreateNavigationProperties = false]),
+				    Data = Source{[Schema = "gold", Item = "fct_sales_line"]}[Data],
+				    Selected = Table.SelectColumns(Data, {"basket_id", "product_id", "household_id", "day_number", "unit_quantity", "sales_value", "loyalty_discount_amount", "coupon_discount_amount", "coupon_match_discount_amount", "customer_paid_amount", "gross_shelf_value"}),
+				    Typed = Table.TransformColumnTypes(Selected, {{"basket_id", Int64.Type}, {"product_id", Int64.Type}, {"household_id", Int64.Type}, {"day_number", Int64.Type}, {"unit_quantity", Int64.Type}, {"sales_value", Currency.Type}, {"loyalty_discount_amount", Currency.Type}, {"coupon_discount_amount", Currency.Type}, {"coupon_match_discount_amount", Currency.Type}, {"customer_paid_amount", Currency.Type}, {"gross_shelf_value", Currency.Type}})
+				in
+				    Typed
+

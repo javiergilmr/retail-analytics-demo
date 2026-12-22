@@ -1,0 +1,53 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "name": "executive_overview_note",
+  "position": {
+    "x": 260,
+    "y": 840,
+    "z": 16000,
+    "width": 1312,
+    "height": 50,
+    "tabOrder": 16000
+  },
+  "visual": {
+    "visualType": "textbox",
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  {
+                    "value": "Until about week 18, growth reflects households joining the panel. Weeks 1 and 102 are partial and not charted. Growth compares days 416–711 with days 120–415. Dates are synthetic.",
+                    "textStyle": {
+                      "fontFamily": "Segoe UI",
+                      "fontSize": "9pt",
+                      "color": "#A8AAA5"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Notes: Until about week 18, growth reflects households joining the panel. Weeks 1 and 102 are partial and not charted. Growth compares days 416–711 with days 120–415. Dates are synthetic.'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

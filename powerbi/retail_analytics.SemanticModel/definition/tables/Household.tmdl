@@ -1,0 +1,156 @@
+/// The 2,500 households. Demographics cover 900; the rest show as Unknown (BR-07).
+table Household
+	lineageTag: 080a4c03-fba3-527a-88ea-61edc2667e74
+
+	column 'Household ID'
+		dataType: int64
+		formatString: 0
+		lineageTag: 3141fb38-0a87-5b92-902e-1906d82c5303
+		summarizeBy: none
+		sourceColumn: household_id
+
+	column 'Has demographics'
+		dataType: boolean
+		lineageTag: 3aa6abf4-4be4-5a66-9ee9-15f4a8a1591f
+		summarizeBy: none
+		sourceColumn: has_demographics
+
+	column 'Age group'
+		dataType: string
+		lineageTag: 051558e2-ea08-5d76-8825-3ac3bcd6d27a
+		summarizeBy: none
+		sourceColumn: age_group
+		sortByColumn: 'Age group sort'
+
+	column 'Age group sort'
+		dataType: int64
+		isHidden
+		lineageTag: 817ff1a8-aad7-5c5d-90c4-b4dd9108b09c
+		summarizeBy: none
+		sourceColumn: age_group_rank
+
+	/// Anonymised; meaning unconfirmed.
+	column 'Classification 2'
+		dataType: string
+		lineageTag: cc7ecb9c-7242-508c-b6ce-296daf247d28
+		summarizeBy: none
+		sourceColumn: classification_2
+
+	/// Anonymised ordinal (Level1-Level12).
+	column 'Classification 3'
+		dataType: string
+		lineageTag: e318ede1-1e5e-58ff-926d-e2d10ca64716
+		summarizeBy: none
+		sourceColumn: classification_3
+		sortByColumn: 'Classification 3 sort'
+
+	column 'Classification 3 sort'
+		dataType: int64
+		isHidden
+		lineageTag: 6fbc6ed1-b499-5052-b23b-c32e34e9a1fd
+		summarizeBy: none
+		sourceColumn: classification_3_rank
+
+	/// Anonymised ordinal (1-5+).
+	column 'Classification 4'
+		dataType: string
+		lineageTag: 56e21367-22a7-5227-935d-b96b9ece0800
+		summarizeBy: none
+		sourceColumn: classification_4
+		sortByColumn: 'Classification 4 sort'
+
+	column 'Classification 4 sort'
+		dataType: int64
+		isHidden
+		lineageTag: e315500d-1a60-5f33-b890-01f5e59af164
+		summarizeBy: none
+		sourceColumn: classification_4_rank
+
+	/// Anonymised ordinal (Group1-Group6).
+	column 'Classification 5'
+		dataType: string
+		lineageTag: 63168553-95da-5fed-a89f-0b14d0fac560
+		summarizeBy: none
+		sourceColumn: classification_5
+		sortByColumn: 'Classification 5 sort'
+
+	column 'Classification 5 sort'
+		dataType: int64
+		isHidden
+		lineageTag: de15c040-f1eb-5f34-8e98-0a431aa666d3
+		summarizeBy: none
+		sourceColumn: classification_5_rank
+
+	column 'Homeowner status'
+		dataType: string
+		lineageTag: b33707cd-c8c9-5ec8-882e-b01a1198c995
+		summarizeBy: none
+		sourceColumn: homeowner_desc
+
+	column Children
+		dataType: string
+		lineageTag: abbfabcf-20ea-577c-8051-4cabca6b9967
+		summarizeBy: none
+		sourceColumn: kid_category
+		sortByColumn: 'Children sort'
+
+	column 'Children sort'
+		dataType: int64
+		isHidden
+		lineageTag: 51e39575-9f94-5c78-a73a-e7d9379ed4ce
+		summarizeBy: none
+		sourceColumn: kid_category_rank
+
+	column 'Days between trips'
+		dataType: double
+		isHidden
+		lineageTag: e5d8e867-a55a-5474-9d6b-1bf97b96e4be
+		summarizeBy: none
+		sourceColumn: avg_days_between_trips
+
+	column 'Recency days'
+		dataType: int64
+		isHidden
+		lineageTag: ffe05936-38f5-5300-ad84-b7f6cddbd258
+		summarizeBy: none
+		sourceColumn: recency_days
+
+	/// Period 2 vs Period 1 spend, +/-10% stable band (D2, G1).
+	column 'Spend trend'
+		dataType: string
+		lineageTag: e3d39841-fac8-558e-9ef3-801f2e130f66
+		summarizeBy: none
+		sourceColumn: spend_trend_segment
+		sortByColumn: 'Spend trend sort'
+
+	column 'Spend trend sort'
+		dataType: int64
+		isHidden
+		lineageTag: f4fc0e1a-ab4c-5d05-bc23-1c409084e439
+		summarizeBy: none
+		sourceColumn: spend_trend_segment_sort
+
+	column 'Campaigns received'
+		dataType: int64
+		formatString: 0
+		lineageTag: 9785f203-f4c3-51ae-88cf-c70cf76062a1
+		summarizeBy: none
+		sourceColumn: campaigns_targeted_count
+
+	column 'Is ever targeted'
+		dataType: boolean
+		lineageTag: 44a06877-7c8f-5a7d-b522-88b947361cf8
+		summarizeBy: none
+		sourceColumn: is_ever_targeted
+
+	partition Household = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(ServerAddress, DatabaseName, [CreateNavigationProperties = false]),
+				    Data = Source{[Schema = "gold", Item = "dim_household"]}[Data],
+				    Selected = Table.SelectColumns(Data, {"household_id", "has_demographics", "age_group", "age_group_rank", "classification_2", "classification_3", "classification_3_rank", "classification_4", "classification_4_rank", "classification_5", "classification_5_rank", "homeowner_desc", "kid_category", "kid_category_rank", "avg_days_between_trips", "recency_days", "spend_trend_segment", "spend_trend_segment_sort", "campaigns_targeted_count", "is_ever_targeted"}),
+				    Typed = Table.TransformColumnTypes(Selected, {{"household_id", Int64.Type}, {"has_demographics", type logical}, {"age_group", type text}, {"age_group_rank", Int64.Type}, {"classification_2", type text}, {"classification_3", type text}, {"classification_3_rank", Int64.Type}, {"classification_4", type text}, {"classification_4_rank", Int64.Type}, {"classification_5", type text}, {"classification_5_rank", Int64.Type}, {"homeowner_desc", type text}, {"kid_category", type text}, {"kid_category_rank", Int64.Type}, {"avg_days_between_trips", type number}, {"recency_days", Int64.Type}, {"spend_trend_segment", type text}, {"spend_trend_segment_sort", Int64.Type}, {"campaigns_targeted_count", Int64.Type}, {"is_ever_targeted", type logical}})
+				in
+				    Typed
+

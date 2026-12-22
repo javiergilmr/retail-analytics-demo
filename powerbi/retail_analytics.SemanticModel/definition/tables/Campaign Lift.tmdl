@@ -1,0 +1,78 @@
+/// Difference-in-differences per campaign. Observed association, not a causal effect. Use the measures.
+table 'Campaign Lift'
+	lineageTag: a058cf5f-61d3-57f3-a4b5-8e2f3f0b263c
+
+	column 'Campaign ID'
+		dataType: int64
+		isHidden
+		lineageTag: b9b1fd42-ec06-521c-8e7c-80f3aa140ba1
+		summarizeBy: none
+		sourceColumn: campaign_id
+
+	column 'Targeted count'
+		dataType: int64
+		isHidden
+		lineageTag: f9be0939-dedf-566c-80e7-8bb8fa40d798
+		summarizeBy: none
+		sourceColumn: targeted_households
+
+	column 'Control count'
+		dataType: int64
+		isHidden
+		lineageTag: e41db68a-04f3-5c5a-86a8-116ff3df1759
+		summarizeBy: none
+		sourceColumn: control_households
+
+	column 'Targeted baseline'
+		dataType: decimal
+		isHidden
+		lineageTag: fdf145be-e8e8-53ce-ab89-efe3b753f7b9
+		summarizeBy: none
+		sourceColumn: targeted_baseline_spend_per_hh_week
+
+	column 'Targeted campaign'
+		dataType: decimal
+		isHidden
+		lineageTag: e5428d9b-ea91-5f2c-9a4d-9e72cad97fed
+		summarizeBy: none
+		sourceColumn: targeted_campaign_spend_per_hh_week
+
+	column 'Control baseline'
+		dataType: decimal
+		isHidden
+		lineageTag: d2acaacc-e187-5d44-bc3a-78c67d655888
+		summarizeBy: none
+		sourceColumn: control_baseline_spend_per_hh_week
+
+	column 'Control campaign'
+		dataType: decimal
+		isHidden
+		lineageTag: b29449c8-917c-570d-858d-d79548c6873b
+		summarizeBy: none
+		sourceColumn: control_campaign_spend_per_hh_week
+
+	column 'Spend DiD'
+		dataType: decimal
+		isHidden
+		lineageTag: b1f474fd-a749-59da-871b-d2075aa85fb9
+		summarizeBy: none
+		sourceColumn: spend_lift_did
+
+	column 'Basket DiD'
+		dataType: decimal
+		isHidden
+		lineageTag: ac56e596-f6c8-551a-bff5-ff90738710e5
+		summarizeBy: none
+		sourceColumn: basket_lift_did
+
+	partition 'Campaign Lift' = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(ServerAddress, DatabaseName, [CreateNavigationProperties = false]),
+				    Data = Source{[Schema = "gold", Item = "mart_campaign_lift"]}[Data],
+				    Selected = Table.SelectColumns(Data, {"campaign_id", "targeted_households", "control_households", "targeted_baseline_spend_per_hh_week", "targeted_campaign_spend_per_hh_week", "control_baseline_spend_per_hh_week", "control_campaign_spend_per_hh_week", "spend_lift_did", "basket_lift_did"}),
+				    Typed = Table.TransformColumnTypes(Selected, {{"campaign_id", Int64.Type}, {"targeted_households", Int64.Type}, {"control_households", Int64.Type}, {"targeted_baseline_spend_per_hh_week", Currency.Type}, {"targeted_campaign_spend_per_hh_week", Currency.Type}, {"control_baseline_spend_per_hh_week", Currency.Type}, {"control_campaign_spend_per_hh_week", Currency.Type}, {"spend_lift_did", Currency.Type}, {"basket_lift_did", Currency.Type}})
+				in
+				    Typed
+

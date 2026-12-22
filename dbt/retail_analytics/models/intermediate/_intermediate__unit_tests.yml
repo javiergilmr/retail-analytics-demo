@@ -1,0 +1,71 @@
+version: 2
+
+unit_tests:
+  - name: u3_household_trend_boundaries
+    description: >
+      U3. Exactly +10% is Stable; +10.01% Growing; -10.01% Declining; no period-1 spend is Not classifiable;
+      no period-2 spend is Lapsed; ramp-up spend (day < 120) is ignored.
+    model: int_household_trend
+    given:
+      - input: ref('stg_retail__transactions')
+        rows:
+          - {household_id: 1, day_number: 200, sales_value: 100.00}
+          - {household_id: 1, day_number: 500, sales_value: 110.00}
+          - {household_id: 2, day_number: 200, sales_value: 100.00}
+          - {household_id: 2, day_number: 500, sales_value: 110.01}
+          - {household_id: 3, day_number: 200, sales_value: 100.00}
+          - {household_id: 3, day_number: 500, sales_value: 89.99}
+          - {household_id: 4, day_number: 500, sales_value: 50.00}
+          - {household_id: 5, day_number: 200, sales_value: 50.00}
+          - {household_id: 6, day_number: 50, sales_value: 1000.00}
+          - {household_id: 6, day_number: 200, sales_value: 100.00}
+          - {household_id: 6, day_number: 500, sales_value: 100.00}
+    expect:
+      rows:
+        - {household_id: 1, spend_trend_segment: 'Stable'}
+        - {household_id: 2, spend_trend_segment: 'Growing'}
+        - {household_id: 3, spend_trend_segment: 'Declining'}
+        - {household_id: 4, spend_trend_segment: 'Not classifiable'}
+        - {household_id: 5, spend_trend_segment: 'Lapsed'}
+        - {household_id: 6, spend_trend_segment: 'Stable'}
+
+  - name: u6_lift_groups_exclude_overlapping_campaigns
+    description: >
+      U6. Campaign 2 overlaps campaign 1's baseline, so its household is excluded from campaign 1's control.
+      Campaign 3 overlaps nothing. A targeted household is never in its own campaign's control group.
+    model: int_campaign_lift_groups
+    given:
+      - input: ref('int_campaign_windows')
+        rows:
+          - {campaign_id: 1, campaign_start_day: 100, campaign_end_day: 119, baseline_start_day: 80, baseline_end_day: 99}
+          - {campaign_id: 2, campaign_start_day: 90, campaign_end_day: 95, baseline_start_day: 84, baseline_end_day: 89}
+          - {campaign_id: 3, campaign_start_day: 300, campaign_end_day: 310, baseline_start_day: 289, baseline_end_day: 299}
+      - input: ref('stg_retail__campaigns')
+        rows:
+          - {campaign_id: 1, start_day_number: 100, end_day_number: 119}
+          - {campaign_id: 2, start_day_number: 90, end_day_number: 95}
+          - {campaign_id: 3, start_day_number: 300, end_day_number: 310}
+      - input: ref('stg_retail__campaign_targets')
+        rows:
+          - {campaign_id: 1, household_id: 1}
+          - {campaign_id: 2, household_id: 2}
+          - {campaign_id: 3, household_id: 3}
+      - input: ref('stg_retail__transactions')
+        rows:
+          - {household_id: 1}
+          - {household_id: 2}
+          - {household_id: 3}
+          - {household_id: 4}
+    expect:
+      rows:
+        - {campaign_id: 1, household_id: 1, lift_group: 'targeted'}
+        - {campaign_id: 2, household_id: 2, lift_group: 'targeted'}
+        - {campaign_id: 3, household_id: 3, lift_group: 'targeted'}
+        - {campaign_id: 1, household_id: 3, lift_group: 'control'}
+        - {campaign_id: 1, household_id: 4, lift_group: 'control'}
+        - {campaign_id: 2, household_id: 1, lift_group: 'control'}
+        - {campaign_id: 2, household_id: 3, lift_group: 'control'}
+        - {campaign_id: 2, household_id: 4, lift_group: 'control'}
+        - {campaign_id: 3, household_id: 1, lift_group: 'control'}
+        - {campaign_id: 3, household_id: 2, lift_group: 'control'}
+        - {campaign_id: 3, household_id: 4, lift_group: 'control'}

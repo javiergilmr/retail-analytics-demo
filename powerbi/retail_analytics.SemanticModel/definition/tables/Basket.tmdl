@@ -1,0 +1,36 @@
+/// One row per shopping trip. Use the measures.
+table Basket
+	lineageTag: 90ca6928-b4f6-5369-a1fd-1bb8af8f693c
+
+	column 'Basket ID'
+		dataType: int64
+		isHidden
+		lineageTag: 336a86ec-e3c4-58da-b4d9-98fcc533df2b
+		summarizeBy: none
+		sourceColumn: basket_id
+
+	column 'Household ID'
+		dataType: int64
+		isHidden
+		lineageTag: ad5edb7e-6caf-5712-9d15-009bfd546409
+		summarizeBy: none
+		sourceColumn: household_id
+
+	column 'Day number'
+		dataType: int64
+		isHidden
+		lineageTag: dad8dcea-7ff0-5a9a-a970-b588a3f0acd2
+		summarizeBy: none
+		sourceColumn: day_number
+
+	partition Basket = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(ServerAddress, DatabaseName, [CreateNavigationProperties = false]),
+				    Data = Source{[Schema = "gold", Item = "fct_basket"]}[Data],
+				    Selected = Table.SelectColumns(Data, {"basket_id", "household_id", "day_number"}),
+				    Typed = Table.TransformColumnTypes(Selected, {{"basket_id", Int64.Type}, {"household_id", Int64.Type}, {"day_number", Int64.Type}})
+				in
+				    Typed
+

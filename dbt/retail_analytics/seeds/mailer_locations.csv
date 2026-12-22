@@ -1,0 +1,12 @@
+mailer_code,mailer_location
+0,Not in the flyer
+A,Flyer inside page - featured
+C,Flyer inside page - list item
+D,Flyer front page - featured
+F,Flyer back page - featured
+H,Flyer cover wrap - featured
+J,Flyer inner wrap - coupon
+L,Flyer back wrap - featured
+P,Flyer inside page - coupon
+X,Flyer inside page - free item
+Z,Flyer front / back / wrap - free item

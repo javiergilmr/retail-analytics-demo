@@ -1,0 +1,64 @@
+/// Synthetic calendar, days 1-719 (BR-05, BR-06). Synthetic dates are not real dates.
+table Date
+	lineageTag: d828636f-3ae9-53f0-b058-494186ab9f60
+	dataCategory: Time
+
+	/// 2020-01-01 + (day - 1). Not a real calendar date.
+	column 'Synthetic date'
+		dataType: dateTime
+		isKey
+		formatString: yyyy-mm-dd
+		lineageTag: 64067132-6e2b-5e1d-a7f5-003335175a28
+		summarizeBy: none
+		sourceColumn: synthetic_date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column 'Day number'
+		dataType: int64
+		formatString: 0
+		lineageTag: d6f1134c-3b9b-5756-b81f-bd0c55885dcc
+		summarizeBy: none
+		sourceColumn: day_number
+
+	/// Source week. Weeks 1 and 102 are partial.
+	column 'Week number'
+		dataType: int64
+		formatString: 0
+		lineageTag: 99a7686d-d278-55c6-9c6c-af9db61bf73a
+		summarizeBy: none
+		sourceColumn: week_number
+
+	/// Position in the source week (1-7). Not a weekday name.
+	column 'Day of source week'
+		dataType: int64
+		formatString: 0
+		lineageTag: ac47bd91-a2ec-596c-82d5-13e301a600aa
+		summarizeBy: none
+		sourceColumn: week_day_index
+
+	column 'Is transaction period'
+		dataType: boolean
+		isHidden
+		lineageTag: 5ff2f75d-600a-5426-9284-e213909e6180
+		summarizeBy: none
+		sourceColumn: is_transaction_period
+
+	/// Ramp-up (days 1-119), Period 1 (120-415), Period 2 (416-711).
+	column 'Trend period'
+		dataType: string
+		lineageTag: 099ae968-f031-57af-8910-a57b6c0bdf8c
+		summarizeBy: none
+		sourceColumn: trend_period
+
+	partition Date = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(ServerAddress, DatabaseName, [CreateNavigationProperties = false]),
+				    Data = Source{[Schema = "gold", Item = "dim_date"]}[Data],
+				    Selected = Table.SelectColumns(Data, {"synthetic_date", "day_number", "week_number", "week_day_index", "is_transaction_period", "trend_period"}),
+				    Typed = Table.TransformColumnTypes(Selected, {{"synthetic_date", type date}, {"day_number", Int64.Type}, {"week_number", Int64.Type}, {"week_day_index", Int64.Type}, {"is_transaction_period", type logical}, {"trend_period", type text}})
+				in
+				    Typed
+

@@ -1,0 +1,29 @@
+version: 2
+
+sources:
+  - name: ops
+    description: >
+      Platform audit schema, owned outside dbt (DQ7): the Bronze load log (sql/bronze/01_ops_ingestion_log.sql)
+      and the persisted data-quality results (sql/ops/02_dq_results.sql).
+    schema: ops
+    tables:
+      - name: ingestion_log
+        description: One row per Bronze file load attempt.
+      - name: v_bronze_current_load
+        description: The most recent successful load per Bronze table.
+      - name: dq_run
+        description: One row per dbt invocation that executed tests (written by macros/dq/log_dq_results.sql).
+      - name: dq_test_result
+        description: One row per test per dbt invocation, with layer and quality dimension.
+
+models:
+  - name: dq_latest_test_results
+    description: The most recent result of every test, across invocations (a run may select only some tests).
+    columns:
+      - name: test_unique_id
+        data_tests: [unique, not_null]
+
+  - name: dq_scorecard
+    description: >
+      Test outcomes per dbt invocation x layer x quality dimension, for the Power BI data-quality page.
+      is_latest_run marks the most recent invocation.

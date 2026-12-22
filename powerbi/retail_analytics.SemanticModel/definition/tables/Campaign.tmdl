@@ -1,0 +1,70 @@
+/// The 30 marketing campaigns.
+table Campaign
+	lineageTag: 6c5eff96-2d24-571a-937d-3e96a6fdbbe1
+
+	column Campaign
+		dataType: int64
+		formatString: 0
+		lineageTag: f0e23dfd-bce2-5767-95b5-992448b00b25
+		summarizeBy: none
+		sourceColumn: campaign_id
+
+	column 'Campaign type'
+		dataType: string
+		lineageTag: cbeff215-051f-578e-a394-02046e05c7e8
+		summarizeBy: none
+		sourceColumn: campaign_type
+
+	column 'Start day'
+		dataType: int64
+		formatString: 0
+		lineageTag: 5ebd98c6-ed08-5276-b05e-fa277c20010a
+		summarizeBy: none
+		sourceColumn: start_day_number
+
+	column 'End day'
+		dataType: int64
+		formatString: 0
+		lineageTag: b58b9e47-eb34-554c-8ec0-693dc027d0e9
+		summarizeBy: none
+		sourceColumn: end_day_number
+
+	column 'Duration days'
+		dataType: int64
+		formatString: 0
+		lineageTag: 7dc5a53d-7baf-5ef0-b0f8-5ca6a9510ca8
+		summarizeBy: none
+		sourceColumn: duration_days
+
+	column 'Start week'
+		dataType: int64
+		formatString: 0
+		lineageTag: 2b3c88d5-fb09-5768-8a37-896465fcb78e
+		summarizeBy: none
+		sourceColumn: start_week_number
+
+	column 'End week'
+		dataType: int64
+		formatString: 0
+		lineageTag: e3345173-b696-55b7-bdd9-c6077902246c
+		summarizeBy: none
+		sourceColumn: end_week_number
+
+	column 'Coupons offered'
+		dataType: int64
+		formatString: 0
+		lineageTag: 5f6a557f-2514-53a8-b4ad-24bac615c378
+		summarizeBy: none
+		sourceColumn: coupon_count
+
+	partition Campaign = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(ServerAddress, DatabaseName, [CreateNavigationProperties = false]),
+				    Data = Source{[Schema = "gold", Item = "dim_campaign"]}[Data],
+				    Selected = Table.SelectColumns(Data, {"campaign_id", "campaign_type", "start_day_number", "end_day_number", "duration_days", "start_week_number", "end_week_number", "coupon_count"}),
+				    Typed = Table.TransformColumnTypes(Selected, {{"campaign_id", Int64.Type}, {"campaign_type", type text}, {"start_day_number", Int64.Type}, {"end_day_number", Int64.Type}, {"duration_days", Int64.Type}, {"start_week_number", Int64.Type}, {"end_week_number", Int64.Type}, {"coupon_count", Int64.Type}})
+				in
+				    Typed
+

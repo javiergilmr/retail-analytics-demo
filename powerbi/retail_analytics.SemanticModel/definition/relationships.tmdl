@@ -1,0 +1,32 @@
+relationship ab378e2b-f448-59a5-8bc7-085c240efe74
+	fromColumn: Sales.'Day number'
+	toColumn: Date.'Day number'
+
+relationship 3d6ecf12-3721-5bd2-8b69-fea11463fab9
+	fromColumn: Basket.'Day number'
+	toColumn: Date.'Day number'
+
+relationship a0eb77e6-6598-5120-9f25-7a01612d84c6
+	fromColumn: Sales.'Household ID'
+	toColumn: Household.'Household ID'
+
+relationship 3e6af491-addf-5f39-a5a0-8dadf1f79f24
+	fromColumn: Basket.'Household ID'
+	toColumn: Household.'Household ID'
+
+relationship 08388230-f533-51e0-95ed-bd2ea050fcdf
+	fromColumn: 'Campaign Target'.'Household ID'
+	toColumn: Household.'Household ID'
+
+relationship d646332a-7b22-54ea-9611-915fd7aeecd9
+	fromColumn: Sales.'Product ID'
+	toColumn: Product.'Product ID'
+
+relationship 8ba7c0d5-00cb-5318-8ae7-8c603d35d85e
+	fromColumn: 'Campaign Target'.'Campaign ID'
+	toColumn: Campaign.Campaign
+
+relationship eb18772c-0684-5d02-9491-5b1a844bd60c
+	fromColumn: 'Campaign Lift'.'Campaign ID'
+	toColumn: Campaign.Campaign
+

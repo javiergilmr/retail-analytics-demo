@@ -1,0 +1,68 @@
+/// All products of the catalogue. Show commodity inside its department (BR-08).
+table Product
+	lineageTag: 7d83b84a-a2a8-50f2-9718-19b607b8f887
+
+	column 'Product ID'
+		dataType: int64
+		formatString: 0
+		lineageTag: ceb7e88f-7246-583c-b682-47b4db91f3db
+		summarizeBy: none
+		sourceColumn: product_id
+
+	column Department
+		dataType: string
+		lineageTag: d126d120-16d8-55fd-a785-e034b9fdfaf3
+		summarizeBy: none
+		sourceColumn: department
+
+	column Commodity
+		dataType: string
+		lineageTag: 63b88a21-98e0-58da-b297-a90663c67dae
+		summarizeBy: none
+		sourceColumn: commodity
+
+	column Sub-commodity
+		dataType: string
+		lineageTag: 4d582857-7920-54d2-a7d5-f9b34e2035c3
+		summarizeBy: none
+		sourceColumn: sub_commodity
+
+	/// National or Private.
+	column 'Brand type'
+		dataType: string
+		lineageTag: 218a94e4-a626-5471-a56d-afa5f43cb953
+		summarizeBy: none
+		sourceColumn: brand_type
+
+	column 'Is fuel'
+		dataType: boolean
+		lineageTag: 0c5dad5b-8680-54c2-9b24-007c05a2aab3
+		summarizeBy: none
+		sourceColumn: is_fuel
+
+	hierarchy 'Product hierarchy'
+		lineageTag: 8475dcde-066a-5ba2-a4c5-92e7fc63256c
+
+		level Department
+			lineageTag: 85431e01-908c-5eb6-b540-dd3b5c7e0bc5
+			column: Department
+
+		level Commodity
+			lineageTag: e61f7097-1ed0-5311-af7c-46fcb4b222ec
+			column: Commodity
+
+		level Sub-commodity
+			lineageTag: 7e2cce0e-bbf6-535d-81d4-2a2126a14e0d
+			column: Sub-commodity
+
+	partition Product = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(ServerAddress, DatabaseName, [CreateNavigationProperties = false]),
+				    Data = Source{[Schema = "gold", Item = "dim_product"]}[Data],
+				    Selected = Table.SelectColumns(Data, {"product_id", "department", "commodity", "sub_commodity", "brand_type", "is_fuel"}),
+				    Typed = Table.TransformColumnTypes(Selected, {{"product_id", Int64.Type}, {"department", type text}, {"commodity", type text}, {"sub_commodity", type text}, {"brand_type", type text}, {"is_fuel", type logical}})
+				in
+				    Typed
+

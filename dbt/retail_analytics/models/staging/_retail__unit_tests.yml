@@ -1,0 +1,50 @@
+version: 2
+
+# Unit tests (docs/data-quality-design.md 4.6): the model's SQL on small mocked inputs.
+
+unit_tests:
+  - name: u1_transactions_casting_and_flags
+    description: >
+      U1. E-notation residues become 0.00; HHMM 0 and 2359 become 00:00 and 23:59; zero and positive-discount
+      flags.
+    model: stg_retail__transactions
+    given:
+      - input: source('bronze', 'transaction_data')
+        rows:
+          - {basket_id: '10', product_id: '100', household_key: '1', store_id: '5', day: '1', week_no: '1',
+             trans_time: '0', quantity: '1', sales_value: '2.5', retail_disc: '-1.3877787807814457E-17',
+             coupon_disc: '0', coupon_match_disc: '0'}
+          - {basket_id: '11', product_id: '101', household_key: '1', store_id: '5', day: '1', week_no: '1',
+             trans_time: '2359', quantity: '0', sales_value: '0', retail_disc: '0.5',
+             coupon_disc: '0', coupon_match_disc: '0'}
+          - {basket_id: '12', product_id: '102', household_key: '1', store_id: '5', day: '1', week_no: '1',
+             trans_time: '1205', quantity: '2', sales_value: '1.0E-15', retail_disc: '-0.75',
+             coupon_disc: '-0.4', coupon_match_disc: '-0.1'}
+    expect:
+      rows:
+        - {basket_id: 10, transaction_time: '00:00:00', sales_value: 2.50, retail_disc: 0.00,
+           is_zero_quantity: false, is_zero_sales: false, has_positive_retail_disc: false}
+        - {basket_id: 11, transaction_time: '23:59:00', sales_value: 0.00, retail_disc: 0.50,
+           is_zero_quantity: true, is_zero_sales: true, has_positive_retail_disc: true}
+        - {basket_id: 12, transaction_time: '12:05:00', sales_value: 0.00, retail_disc: -0.75,
+           is_zero_quantity: false, is_zero_sales: true, has_positive_retail_disc: false}
+
+  - name: u2_promotions_aggregation
+    description: >
+      U2. A duplicated product-store-week becomes one row with sorted code lists and a conflict flag;
+      display code A (In-Shelf) counts as on display.
+    model: stg_retail__promotions
+    given:
+      - input: source('bronze', 'causal_data')
+        rows:
+          - {product_id: '1', store_id: '7', week_no: '10', display: '5', mailer: 'A', _source_row_number: 2}
+          - {product_id: '1', store_id: '7', week_no: '10', display: '0', mailer: 'A', _source_row_number: 1}
+          - {product_id: '2', store_id: '7', week_no: '10', display: 'A', mailer: '0', _source_row_number: 3}
+    expect:
+      rows:
+        - {product_id: 1, store_id: 7, week_number: 10, display_codes: '0,5', mailer_codes: 'A',
+           is_on_display: true, is_in_mailer: true, has_conflicting_codes: true, source_row_count: 2,
+           _source_row_number: 1}
+        - {product_id: 2, store_id: 7, week_number: 10, display_codes: 'A', mailer_codes: '0',
+           is_on_display: true, is_in_mailer: false, has_conflicting_codes: false, source_row_count: 1,
+           _source_row_number: 3}

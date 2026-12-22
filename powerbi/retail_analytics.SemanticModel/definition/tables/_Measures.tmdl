@@ -1,0 +1,308 @@
+/// All report measures. Definitions: docs/powerbi-design.md section 4.
+table _Measures
+	lineageTag: 2ecada94-9392-5df8-919f-4ab412d1a93c
+
+	/// Revenue received by the retailer. Includes the manufacturer coupon reimbursement.
+	measure 'Sales Value' = SUM ( Sales[Sales amount] )
+		formatString: \$#,0.00;-\$#,0.00
+		displayFolder: Sales
+		lineageTag: 0ba0438a-614b-537c-a352-3bd123bcd1dc
+
+	/// What shoppers paid: sales value less manufacturer coupons.
+	measure 'Customer Paid Amount' = SUM ( Sales[Customer paid] )
+		formatString: \$#,0.00;-\$#,0.00
+		displayFolder: Sales
+		lineageTag: 64571fb7-e469-5b12-aaba-161497d8391b
+
+	/// Value before loyalty and coupon-match discounts.
+	measure 'Gross Shelf Value' = SUM ( Sales[Gross amount] )
+		formatString: \$#,0.00;-\$#,0.00
+		displayFolder: Sales
+		lineageTag: 75e48287-c85d-512d-be2f-07fcf1f12630
+
+	/// Sales in days 120-415. Ignores date filters.
+	measure 'Sales Value Period 1' = CALCULATE ( [Sales Value], REMOVEFILTERS ( 'Date' ), 'Date'[Trend period] = "Period 1" )
+		formatString: \$#,0.00;-\$#,0.00
+		displayFolder: Sales
+		lineageTag: b755c1c3-e9d6-51fc-9517-a23ddfef05a4
+
+	/// Sales in days 416-711. Ignores date filters.
+	measure 'Sales Value Period 2' = CALCULATE ( [Sales Value], REMOVEFILTERS ( 'Date' ), 'Date'[Trend period] = "Period 2" )
+		formatString: \$#,0.00;-\$#,0.00
+		displayFolder: Sales
+		lineageTag: 883b972f-9268-5ebe-b5cd-fb0b93a47c3e
+
+	/// Period 2 vs Period 1 (equal 296-day periods, after the ramp-up). Ignores date filters.
+	measure 'Sales Growth' = DIVIDE ( [Sales Value Period 2] - [Sales Value Period 1], [Sales Value Period 1] )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Sales
+		lineageTag: 301d6790-7432-5e4e-9274-03994a8af825
+
+	/// Share of the sales of all products in the current context.
+	measure 'Category Share' = DIVIDE ( [Sales Value], CALCULATE ( [Sales Value], REMOVEFILTERS ( 'Product' ) ) )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Sales
+		lineageTag: 8a4d490c-e2bf-5724-9fde-eb4b249d89d1
+
+	/// Share of sales from private-label products.
+	measure 'Private Label Share' = DIVIDE ( CALCULATE ( [Sales Value], KEEPFILTERS ( 'Product'[Brand type] = "Private" ) ), [Sales Value] )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Sales
+		lineageTag: 748d21d3-6d2d-554b-b0b5-a57bc7973394
+
+	/// Loyalty card discounts, as a positive amount.
+	measure 'Loyalty Discount' = SUM ( Sales[Loyalty discount amount] )
+		formatString: \$#,0.00;-\$#,0.00
+		displayFolder: Discounts
+		lineageTag: 5e06282e-47e6-5456-8956-06eaface31f5
+
+	/// Manufacturer coupons plus the retailer's coupon match.
+	measure 'Coupon Discount' = SUM ( Sales[Coupon discount amount] ) + SUM ( Sales[Coupon match amount] )
+		formatString: \$#,0.00;-\$#,0.00
+		displayFolder: Discounts
+		lineageTag: d9cac854-39da-5421-bd7a-8658a3345acc
+
+	/// Loyalty plus coupon discounts.
+	measure 'Total Discounts' = [Loyalty Discount] + [Coupon Discount]
+		formatString: \$#,0.00;-\$#,0.00
+		displayFolder: Discounts
+		lineageTag: 2fb7e5d7-8ec1-5e8e-a3f3-52c818dcc50b
+
+	/// Share of gross shelf value given away.
+	measure 'Discount Rate' = DIVIDE ( [Total Discounts], [Gross Shelf Value] )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Discounts
+		lineageTag: 21b26cc3-52ad-5054-a06a-f9a42f079937
+
+	/// Shopping trips. Under a product filter, trips that include those products.
+	measure Baskets =
+			IF (
+			    ISCROSSFILTERED ( 'Product'[Product ID] ),
+			    DISTINCTCOUNT ( Sales[Basket ID] ),
+			    COUNTROWS ( Basket )
+			)
+		formatString: #,0
+		displayFolder: Baskets
+		lineageTag: 7dedf861-949e-52a6-8198-3c51a5c39ddc
+
+	/// Sales value per trip. Under a product filter, spend on those products per trip that includes them.
+	measure 'Average Basket Value' = DIVIDE ( [Sales Value], [Baskets] )
+		formatString: \$#,0.00;-\$#,0.00
+		displayFolder: Baskets
+		lineageTag: edfdb845-cb17-5ad6-ace7-67db448b5d16
+
+	/// Units per trip. Fuel counts as 0 units (BR-02).
+	measure 'Units per Basket' = DIVIDE ( SUM ( Sales[Unit quantity] ), [Baskets] )
+		formatString: #,0.00
+		displayFolder: Baskets
+		lineageTag: 8dd3e2b8-140a-527e-aa21-5f9b2e3029ba
+
+	/// Households in the dimension, with or without sales in the period.
+	measure Households = COUNTROWS ( Household )
+		formatString: #,0
+		displayFolder: Households
+		lineageTag: dd2a3457-d15d-5510-b2b0-9013c4d763e7
+
+	/// Share of the group's households in each spend trend. Ignores the spend trend filter in the denominator.
+	measure 'Household Share by Trend' = DIVIDE ( [Households], CALCULATE ( [Households], REMOVEFILTERS ( Household[Spend trend], Household[Spend trend sort] ) ) )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Households
+		lineageTag: 68c3a224-271d-473b-9594-2d14f8bc3c45
+
+	/// Households with at least one trip. Under a product filter, households that bought those products.
+	measure 'Active Households' =
+			IF (
+			    ISCROSSFILTERED ( 'Product'[Product ID] ),
+			    DISTINCTCOUNT ( Sales[Household ID] ),
+			    DISTINCTCOUNT ( Basket[Household ID] )
+			)
+		formatString: #,0
+		displayFolder: Households
+		lineageTag: 27215327-2765-5327-a5ce-a333893a0b51
+
+	/// Sales value per active household.
+	measure 'Spend per Household' = DIVIDE ( [Sales Value], [Active Households] )
+		formatString: \$#,0.00;-\$#,0.00
+		displayFolder: Households
+		lineageTag: e22b1c6e-3c9b-5cdf-babc-23f6d43fcfe0
+
+	/// Trips per active household in the selected period.
+	measure 'Visit Frequency' = DIVIDE ( [Baskets], [Active Households] )
+		formatString: #,0.0
+		displayFolder: Households
+		lineageTag: 498cd102-3c6f-5410-bccf-58107d697c3c
+
+	/// Average of each household's mean gap between purchase days. Whole period.
+	measure 'Average Days Between Trips' = AVERAGE ( Household[Days between trips] )
+		formatString: #,0.0
+		displayFolder: Households
+		lineageTag: a7d8a461-4cc0-5dbd-9157-d4e8b035d0c7
+
+	/// Median days from the last purchase to day 711. Whole period.
+	measure 'Median Recency Days' = MEDIAN ( Household[Recency days] )
+		formatString: #,0
+		displayFolder: Households
+		lineageTag: 43991539-902c-5e4a-bded-5ed587fafbe0
+
+	/// Distinct households that received a campaign.
+	measure 'Targeted Households' = DISTINCTCOUNT ( 'Campaign Target'[Household ID] )
+		formatString: #,0
+		displayFolder: Campaigns
+		lineageTag: 7019ba5f-55f3-5245-bef8-bd191112896d
+
+	/// Household-campaign pairs. A household counts once per campaign received.
+	measure 'Campaign Contacts' = COUNTROWS ( 'Campaign Target' )
+		formatString: #,0
+		displayFolder: Campaigns
+		lineageTag: e998dc6b-a873-54e0-970b-c3e6f917eada
+
+	/// Share of campaign contacts that redeemed at least one coupon.
+	measure 'Coupon Redemption Rate' =
+			DIVIDE (
+			    CALCULATE ( [Campaign Contacts], KEEPFILTERS ( 'Campaign Target'[Has redeemed] = TRUE () ) ),
+			    [Campaign Contacts]
+			)
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Campaigns
+		lineageTag: 8d9855d8-58e0-5e9f-8ffb-15f763f210c6
+
+	/// Number of coupon redemptions.
+	measure 'Coupons Redeemed' = SUM ( 'Campaign Target'[Redemption count] )
+		formatString: #,0
+		displayFolder: Campaigns
+		lineageTag: d8e7ea48-6798-5781-9419-80b8e880c5b9
+
+	/// Weekly spend DiD per household, weighted by targeted households. Association, not a causal effect.
+	measure 'Spend Lift' = DIVIDE ( SUMX ( 'Campaign Lift', 'Campaign Lift'[Spend DiD] * 'Campaign Lift'[Targeted count] ), SUM ( 'Campaign Lift'[Targeted count] ) )
+		formatString: \$#,0.00;-\$#,0.00
+		displayFolder: Campaign lift
+		lineageTag: f15659e9-543f-55b9-a307-295761b2379d
+
+	/// Spend Lift relative to the targeted baseline.
+	measure 'Spend Lift %' = DIVIDE ( [Spend Lift], [Targeted Baseline Spend] )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Campaign lift
+		lineageTag: 2ddd30b6-54a4-5c3e-9355-75ac9222b586
+
+	/// Weekly trips DiD per household, weighted by targeted households.
+	measure 'Basket Lift' = DIVIDE ( SUMX ( 'Campaign Lift', 'Campaign Lift'[Basket DiD] * 'Campaign Lift'[Targeted count] ), SUM ( 'Campaign Lift'[Targeted count] ) )
+		formatString: #,0.000;-#,0.000
+		displayFolder: Campaign lift
+		lineageTag: 0b745b27-24da-5ec6-92cd-df36ab016cdf
+
+	/// Targeted group, weekly spend per household in the baseline window, weighted by targeted households.
+	measure 'Targeted Baseline Spend' = DIVIDE ( SUMX ( 'Campaign Lift', 'Campaign Lift'[Targeted baseline] * 'Campaign Lift'[Targeted count] ), SUM ( 'Campaign Lift'[Targeted count] ) )
+		formatString: \$#,0.00;-\$#,0.00
+		displayFolder: Campaign lift
+		lineageTag: 6e03cb53-4fd6-56a7-af85-9f2b886ec0f0
+
+	/// Targeted group, weekly spend per household in the campaign window, weighted by targeted households.
+	measure 'Targeted Campaign Spend' = DIVIDE ( SUMX ( 'Campaign Lift', 'Campaign Lift'[Targeted campaign] * 'Campaign Lift'[Targeted count] ), SUM ( 'Campaign Lift'[Targeted count] ) )
+		formatString: \$#,0.00;-\$#,0.00
+		displayFolder: Campaign lift
+		lineageTag: 26def3e8-e5db-5995-97b8-0406121a5503
+
+	/// Control group, weekly spend per household in the baseline window, weighted by targeted households.
+	measure 'Control Baseline Spend' = DIVIDE ( SUMX ( 'Campaign Lift', 'Campaign Lift'[Control baseline] * 'Campaign Lift'[Targeted count] ), SUM ( 'Campaign Lift'[Targeted count] ) )
+		formatString: \$#,0.00;-\$#,0.00
+		displayFolder: Campaign lift
+		lineageTag: 29e0fd53-71a3-5eb3-8923-45088b73d716
+
+	/// Control group, weekly spend per household in the campaign window, weighted by targeted households.
+	measure 'Control Campaign Spend' = DIVIDE ( SUMX ( 'Campaign Lift', 'Campaign Lift'[Control campaign] * 'Campaign Lift'[Targeted count] ), SUM ( 'Campaign Lift'[Targeted count] ) )
+		formatString: \$#,0.00;-\$#,0.00
+		displayFolder: Campaign lift
+		lineageTag: c4aab278-a9ca-570a-a6ae-a01f6770db71
+
+	/// Targeted group size. Summed over campaigns, so a household can count more than once.
+	measure 'Lift Targeted Households' = SUM ( 'Campaign Lift'[Targeted count] )
+		formatString: #,0
+		displayFolder: Campaign lift
+		lineageTag: bad7f762-d3c3-561f-92bc-1957387bf38f
+
+	/// Control group size. Summed over campaigns, so a household can count more than once.
+	measure 'Lift Control Households' = SUM ( 'Campaign Lift'[Control count] )
+		formatString: #,0
+		displayFolder: Campaign lift
+		lineageTag: 46cb383a-0f0b-5ed7-af44-6970c41d2022
+
+	/// Number of campaigns analysed.
+	measure Campaigns = COUNTROWS ( 'Campaign Lift' )
+		formatString: #,0
+		displayFolder: Campaign lift
+		lineageTag: 55f20727-a744-507a-93c0-e4a0a142f56a
+
+	/// Campaigns whose spend DiD is above zero.
+	measure 'Campaigns With Positive Lift' = COUNTROWS ( FILTER ( 'Campaign Lift', 'Campaign Lift'[Spend DiD] > 0 ) ) + 0
+		formatString: #,0
+		displayFolder: Campaign lift
+		lineageTag: 0bca4abd-b2e4-5d50-9d04-6a1bd41d6f16
+
+	/// Marks a single campaign with fewer than 50 targeted households.
+	measure 'Small Sample Note' = IF ( [Campaigns] = 1 && [Lift Targeted Households] < 50, "Fewer than 50 households" )
+		displayFolder: Campaign lift
+		lineageTag: b78da313-824c-5b84-a95d-568f0631fce4
+
+	/// Tests in the latest-result list.
+	measure Tests = COUNTROWS ( 'Data Quality Test' )
+		formatString: #,0
+		displayFolder: Data quality
+		lineageTag: 481a1344-56a2-5598-ae5c-08c1fb2be135
+
+	/// Tests whose latest result is not pass.
+	measure 'Tests Not Passing' = COUNTROWS ( FILTER ( 'Data Quality Test', 'Data Quality Test'[Status] <> "pass" ) ) + 0
+		formatString: #,0
+		displayFolder: Data quality
+		lineageTag: 5c1c5600-de34-5a5a-ad74-2e2e2dd403a9
+
+	/// Share of tests whose latest result is pass.
+	measure 'Test Pass Rate' = DIVIDE ( [Tests] - [Tests Not Passing], [Tests] )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Data quality
+		lineageTag: d38a18a2-c1f8-5d91-ab62-1f7e6c98a841
+
+	/// Latest test time (UTC).
+	measure 'Last Tested' = MAX ( 'Data Quality Test'[Tested at (UTC)] )
+		formatString: yyyy-mm-dd hh:nn
+		displayFolder: Data quality
+		lineageTag: ab18b928-66de-5bfc-b9cc-73212cfc498a
+
+	/// Tests executed in the run. A run may cover only some tests.
+	measure 'Run Tests' = SUM ( 'Data Quality Run'[Test count] )
+		formatString: #,0
+		displayFolder: Data quality
+		lineageTag: ff5b05d3-675e-5977-ae67-158915e15f53
+
+	/// Pass rate of the run.
+	measure 'Run Pass Rate' = DIVIDE ( SUM ( 'Data Quality Run'[Passed count] ), [Run Tests] )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Data quality
+		lineageTag: 9a6fe777-7b42-5a39-bd35-a5594b95535f
+
+	/// First day of the campaign, on the synthetic day number. For the timeline chart.
+	measure 'Campaign Start Day' = MIN ( Campaign[Start day] )
+		formatString: #,0
+		displayFolder: Campaigns
+		lineageTag: 71531a22-bd35-4c51-8817-c85c6d75f591
+
+	/// Length of the campaign in days, both ends included. For the timeline chart; meaningful for one campaign.
+	measure 'Campaign Duration' = MAX ( Campaign[Duration days] )
+		formatString: #,0
+		displayFolder: Campaigns
+		lineageTag: b24900d7-9abe-4294-92d0-d8413dadd08c
+
+	column Placeholder
+		dataType: string
+		isHidden
+		lineageTag: ae5162b3-1c7a-5bae-90eb-67348b85d26f
+		summarizeBy: none
+		sourceColumn: Placeholder
+
+	partition _Measures = m
+		mode: import
+		source =
+				let
+				    Source = #table(type table [Placeholder = text], {})
+				in
+				    Source
+
